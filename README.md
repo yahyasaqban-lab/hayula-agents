@@ -23,10 +23,10 @@ Hayula Agents is a modular framework for creating autonomous AI agents with:
 ## Quick Start
 
 ```bash
-git clone https://github.com/yahyasaqban-lab/dragon-agent.git
-cd dragon-agent
+git clone https://github.com/yahyasaqban-lab/hayula_agents.git
+cd hayula_agents
 pip install -r requirements.txt
-python dragon_agent.py
+python hayula_agents.py
 ```
 
 ## License

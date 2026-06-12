@@ -1,23 +1,23 @@
 #!/usr/bin/env python3
-# Single-file Dragon Agent — copy this one file anywhere
+# Single-file Hayula Agents — copy this one file anywhere
 # Works on Windows, Linux, macOS
 # Manus-like general AI agent
 
 """
-🐉 Dragon Agent v1.0
+🐉 Hayula Agents v1.0
 A general-purpose AI agent that browses, codes, searches, and executes.
 
 FOR WINDOWS USERS:
-  python dragon_agent.py "Research Bitcoin and create a report"
+  python hayula_agents.py "Research Bitcoin and create a report"
   
 FOR LINUX/MAC:
-  python3 dragon_agent.py "Build a simple trading dashboard"
+  python3 hayula_agents.py "Build a simple trading dashboard"
   
 INTERACTIVE MODE:
-  python3 dragon_agent.py --interactive
+  python3 hayula_agents.py --interactive
 
 BATCH MODE (from file):
-  python3 dragon_agent.py --file tasks.txt
+  python3 hayula_agents.py --file tasks.txt
 
 REQUIREMENTS:
   pip install openai pyyaml requests
@@ -57,7 +57,7 @@ from openai import OpenAI
 IS_WINDOWS = platform.system() == "Windows"
 IS_MAC = platform.system() == "Darwin"
 HOME = Path.home()
-WORKSPACE = HOME / "dragon-workspace"
+WORKSPACE = HOME / "hayula-workspace"
 WORKSPACE.mkdir(exist_ok=True)
 
 # ─────────────────────────────────────────────
@@ -70,7 +70,7 @@ def web_search(query, max_results=5):
         r = requests.get(
             "https://lite.duckduckgo.com/lite/",
             params={"q": query},
-            headers={"User-Agent": "DragonAgent/1.0"},
+            headers={"User-Agent": "HayulaAgents/1.0"},
             timeout=10
         )
         if r.status_code == 200:
@@ -171,7 +171,7 @@ TOOL_MAP = {
 # AGENT
 # ─────────────────────────────────────────────
 
-SYSTEM_PROMPT = f"""You are Dragon Agent, a general-purpose AI assistant like Manus.
+SYSTEM_PROMPT = f"""You are Hayula Agents, a general-purpose AI assistant like Manus.
 
 You can:
 - Search the web for information
@@ -260,7 +260,7 @@ def execute_tool(text):
 
 def run_agent(task, config=None):
     """Run the agent on a task."""
-    print(f"🐉 Dragon Agent")
+    print(f"🐉 Hayula Agents")
     print(f"   Task: {task}")
     print(f"   Workspace: {WORKSPACE}")
     print()
@@ -335,7 +335,7 @@ def run_agent(task, config=None):
 def main():
     import argparse
     
-    parser = argparse.ArgumentParser(description="🐉 Dragon Agent - General AI Agent")
+    parser = argparse.ArgumentParser(description="🐉 Hayula Agents - General AI Agent")
     parser.add_argument("task", nargs="*", help="What to do")
     parser.add_argument("-i", "--interactive", action="store_true", help="Interactive mode")
     parser.add_argument("-m", "--model", help="Model name (e.g., gpt-4o, deepseek-chat)")
@@ -345,7 +345,7 @@ def main():
     args = parser.parse_args()
     
     if args.version:
-        print("Dragon Agent v1.0.0")
+        print("Hayula Agents v1.0.0")
         return
     
     config = {}

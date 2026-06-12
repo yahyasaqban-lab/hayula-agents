@@ -1,6 +1,6 @@
-# Dragon Agent — Example: Research & Report
+# Hayula Agents — Example: Research & Report
 # 
-# Run: python dragon_agent.py "Research the top 3 crypto trends in 2026 and create a markdown report"
+# Run: python hayula_agents.py "Research the top 3 crypto trends in 2026 and create a markdown report"
 # 
 # The agent will:
 # 1. Search the web for crypto trends
@@ -9,4 +9,4 @@
 # 4. Return the result
 
 echo "🐉 Example: Research Crypto Trends"
-echo "Run: python dragon_agent.py 'Research the top 3 crypto trends in 2026 and create a markdown report in workspace/'"
+echo "Run: python hayula_agents.py 'Research the top 3 crypto trends in 2026 and create a markdown report in workspace/'"

@@ -1,5 +1,5 @@
-# Dragon Agent Config
-# Copy this to the same folder as dragon_agent.py
+# Hayula Agents Config
+# Copy this to the same folder as hayula_agents.py
 
 # Model settings
 model: "openrouter/auto"       # Or: gpt-4o, deepseek-chat, claude-sonnet-4-20250514

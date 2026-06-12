@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """
-Dragon Agent — Cross-platform AI agent (Windows + Linux)
+Hayula Agents — Cross-platform AI agent (Windows + Linux)
 Manus-like: browses web, writes code, runs commands, produces results
 Now with multi-agent orchestration: plan mode + parallel sub-agents
 
 Usage:
-  python3 dragon_agent.py "Research Bitcoin price and create a report"
-  python3 dragon_agent.py --config config.yaml "Build a trading dashboard"
-  python3 dragon_agent.py --plan "Create a weather app"  # Auto-plan and delegate
+  python3 hayula_agents.py "Research Bitcoin price and create a report"
+  python3 hayula_agents.py --config config.yaml "Build a trading dashboard"
+  python3 hayula_agents.py --plan "Create a weather app"  # Auto-plan and delegate
 """
 
 import json
@@ -55,7 +55,7 @@ except ImportError:
 
 DEFAULT_CONFIG = """
 agent:
-  name: "Dragon Agent"
+  name: "Hayula Agents"
   version: "2.0.0"
 
 model:
@@ -199,7 +199,7 @@ class Terminal:
 
 class FileSystem:
     def __init__(self):
-        out_dir = os.environ.get("DRAGON_OUTPUT", str(Path.home() / "dragon-output"))
+        out_dir = os.environ.get("HAYULA_OUTPUT", str(Path.home() / "hayula-output"))
         self.workspace = Path(out_dir)
         self.workspace.mkdir(exist_ok=True)
         print(f"💾 Files saved to: {self.workspace}")
@@ -287,7 +287,7 @@ class SubAgent:
     @staticmethod
     def run_task(config, task, task_id=""):
         """Run a task in a sub-agent. Returns {'task_id': ..., 'result': ..., 'status': ...}."""
-        agent = DragonAgent(config=config, silent=True)
+        agent = HayulaAgents(config=config, silent=True)
         try:
             result = agent.run(task)
             return {
@@ -307,7 +307,7 @@ class SubAgent:
 # AGENT CORE
 # =====================================================================
 
-class DragonAgent:
+class HayulaAgents:
     def __init__(self, config=None, silent=False):
         self.config = config or load_config()
         self.max_iterations = self.config.get("execution", {}).get("max_iterations", 100)
@@ -329,7 +329,7 @@ class DragonAgent:
         self._init_model()
         
         if not silent:
-            print(f"🐉 Dragon Agent v{self.config.get('agent', {}).get('version', '2.0')}")
+            print(f"🐉 Hayula Agents v{self.config.get('agent', {}).get('version', '2.0')}")
             print(f"   Model: {self.config.get('model', {}).get('model', 'deepseek-chat')}")
             print(f"   Tools: {', '.join(self._tool_descriptions().keys())}")
             print()
@@ -415,7 +415,7 @@ Example: agent("Research Python async features", "task_1")"""
     def _system_prompt(self, plan_mode=False):
         tools_desc = "\n\n".join(self._tool_descriptions().values())
         
-        base = f"""You are Dragon Agent, a general-purpose AI agent that can:
+        base = f"""You are Hayula Agents, a general-purpose AI agent that can:
 - Search the web and browse websites
 - Write and execute code (Python, bash, etc.)
 - Read and write files
@@ -446,7 +446,7 @@ When you're done with the task, output:
 DONE: (summary of what was accomplished)"""
 
         if plan_mode:
-            base = f"""You are Dragon Agent in **PLAN MODE**. Your job is to decompose the user's task into discrete steps and delegate them to sub-agents.
+            base = f"""You are Hayula Agents in **PLAN MODE**. Your job is to decompose the user's task into discrete steps and delegate them to sub-agents.
 
 AVAILABLE TOOLS:
 {tools_desc}
@@ -676,8 +676,8 @@ TOOL: agent("Write a sample API client using Flask", "prototype")
 # PLAN MODE — Auto-break tasks into steps and delegate
 # =====================================================================
 
-class PlanAgent(DragonAgent):
-    """Extended DragonAgent with automatic task planning."""
+class PlanAgent(HayulaAgents):
+    """Extended HayulaAgents with automatic task planning."""
 
     def run(self, task):
         """Override run() with planning-first approach."""
@@ -811,7 +811,7 @@ Provide a comprehensive, well-organized final answer. Include file paths, code s
 def main():
     import argparse
     
-    parser = argparse.ArgumentParser(description="Dragon Agent — General AI Agent with Multi-Agent Orchestration")
+    parser = argparse.ArgumentParser(description="Hayula Agents — General AI Agent with Multi-Agent Orchestration")
     parser.add_argument("task", nargs="*", help="Task to execute")
     parser.add_argument("--config", "-c", help="Config file path")
     parser.add_argument("--interactive", "-i", action="store_true", help="Interactive mode")
@@ -821,7 +821,7 @@ def main():
     args = parser.parse_args()
     
     if args.version:
-        print("Dragon Agent v2.0.0 — Multi-Agent Orchestration")
+        print("Hayula Agents v2.0.0 — Multi-Agent Orchestration")
         return
     
     config = load_config(args.config)
@@ -829,7 +829,7 @@ def main():
     if args.plan:
         agent = PlanAgent(config)
     else:
-        agent = DragonAgent(config)
+        agent = HayulaAgents(config)
     
     if args.interactive:
         print("🐉 Interactive mode. Type 'quit' to exit. Type '!plan <task>' for plan mode.")

@@ -1,8 +1,8 @@
-# Dragon Agent — Manus-like General AI Agent
+# Hayula Agents — Manus-like General AI Agent
 # Cross-platform: Windows + Linux
 
 agent:
-  name: "Dragon Agent"
+  name: "Hayula Agents"
   version: "1.0.0"
   description: "General-purpose AI agent that browses, codes, analyzes, and executes tasks"
 
