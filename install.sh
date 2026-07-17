@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # 🐉 Hayula Agents — One-Command Installer
-set -e
+# يدعم Linux + macOS + WSL
+# لا يحتاج Git, Brew, Snap, أو أي حزمة مسبقة
 
-# Colors
+set -e
 RED='\033[0;31m'; GREEN='\033[0;32m'; CYAN='\033[0;36m'; YELLOW='\033[1;33m'; NC='\033[0m'
 
 echo -e "${CYAN}"
@@ -11,150 +12,113 @@ echo "  ║    🐉 Hayula Agents — Installation    ║"
 echo "  ╚═══════════════════════════════════════╝"
 echo -e "${NC}"
 
-# Check Python
-if ! command -v python3 &>/dev/null; then
-    echo -e "${RED}✗ Python 3 not found. Install Python 3.10+ first.${NC}"
-    exit 1
+# === 1. تحقق من نظام التشغيل ===
+OS="unknown"
+case "$(uname -s)" in
+    Darwin*)  OS="macos" ;;
+    Linux*)   OS="linux" ;;
+    MINGW*|MSYS*|CYGWIN*) OS="windows" ;;
+esac
+echo -e "  ${GREEN}✓${NC} النظام: ${OS}"
+
+# === 2. تحقق من Python — وحمّله إذا ما موجود ===
+PYTHON=""
+if command -v python3 &>/dev/null; then
+    PYTHON="python3"
+elif command -v python &>/dev/null; then
+    PYTHON="python"
+else
+    echo -e "  ${YELLOW}⚠ Python غير موجود. جارٍ التثبيت...${NC}"
+    if [ "$OS" = "macos" ]; then
+        # macOS — استخدم installer الرسمي (لا يحتاج brew)
+        echo "  📥 تحميل Python 3.12 من python.org..."
+        curl -sfL -o /tmp/python-installer.pkg "https://www.python.org/ftp/python/3.12.0/python-3.12.0-macos11.pkg"
+        sudo installer -pkg /tmp/python-installer.pkg -target /
+        PYTHON="python3"
+    elif [ "$OS" = "linux" ]; then
+        # Linux — استخدم apt/yum
+        if command -v apt &>/dev/null; then
+            sudo apt update -qq && sudo apt install -y -qq python3 python3-pip
+        elif command -v yum &>/dev/null; then
+            sudo yum install -y python3 python3-pip
+        elif command -v apk &>/dev/null; then
+            sudo apk add python3 py3-pip
+        else
+            echo -e "  ${RED}✗ ما عرفت أشغل مدير الحزم. ركب Python 3 يدوي.${NC}"
+            exit 1
+        fi
+        PYTHON="python3"
+    fi
 fi
 
-PY_VER=$(python3 -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')
+PY_VER=$($PYTHON -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')
 echo -e "  ${GREEN}✓${NC} Python ${PY_VER}"
 
-# Create directory
+# === 3. تحقق من pip ===
+if ! $PYTHON -m pip --version &>/dev/null; then
+    echo -e "  ${YELLOW}⚠ pip غير موجود. جارٍ التثبيت...${NC}"
+    curl -sfL https://bootstrap.pypa.io/get-pip.py | $PYTHON
+fi
+echo -e "  ${GREEN}✓${NC} pip"
+
+# === 4. إنشاء مجلد التثبيت ===
 INSTALL_DIR="$HOME/hayula-agents"
 mkdir -p "$INSTALL_DIR"
 cd "$INSTALL_DIR"
+echo -e "  ${GREEN}✓${NC} المجلد: ${INSTALL_DIR}"
 
-# Download core files
+# === 5. تحميل الملفات ===
 echo ""
-echo "  Downloading Hayula Agents..."
+echo "  📥 تحميل الملفات..."
 BASE_URL="https://git.hayula.xyz/raw/y7/hayula-agents"
-
-for file in hayula_agents.py hayula_agents_singlefile.py; do
-    if curl -sf --max-time 15 "$BASE_URL/branch/main/$file" -o "$file" 2>/dev/null; then
-        echo -e "  ${GREEN}✓${NC} Downloaded $file"
+FILES="hayula_agents.py setup_wizard.py setup.html"
+for file in $FILES; do
+    if curl -sfL --max-time 15 "$BASE_URL/branch/main/$file" -o "$file" 2>/dev/null; then
+        echo -e "  ${GREEN}✓${NC} ${file}"
     else
-        echo -e "  ${YELLOW}⚠ Could not download $file, creating...${NC}"
+        echo -e "  ${YELLOW}⚠ فشل تحميل ${file}${NC}"
     fi
 done
 
-# Install dependencies
+# === 6. تثبيت الحزم ===
 echo ""
-echo "  Installing dependencies..."
-pip3 install --quiet --upgrade pip 2>/dev/null || true
-pip3 install --quiet pyyaml requests 2>/dev/null && echo -e "  ${GREEN}✓${NC} Core dependencies" || echo -e "  ${YELLOW}⚠ pip install failed, continuing...${NC}"
+echo "  📦 تثبيت الحزم..."
+$PYTHON -m pip install --quiet --upgrade pip 2>/dev/null || true
+$PYTHON -m pip install --quiet pyyaml requests 2>/dev/null
+echo -e "  ${GREEN}✓${NC} الحزم الأساسية"
 
-# Run setup wizard
-echo ""
-echo -e "${CYAN}  ═══════════════════════════════════════${NC}"
-echo -e "${CYAN}  🎯 First-Time Setup Wizard${NC}"
-echo -e "${CYAN}  ═══════════════════════════════════════${NC}"
-echo ""
-
-# Name
-read -p "  What should I call you? [User]: " USER_NAME
-USER_NAME=${USER_NAME:-User}
-
-# Specialty menu
-echo ""
-echo "  Select your focus:"
-echo "    1) 💻 Developer — code, debug, build"
-echo "    2) 🔬 Researcher — analyze, summarize, search"
-echo "    3) ✍️  Writer — content, translate, edit"
-echo "    4) 🛡️  Security — audit, pentest, analyze"
-echo "    5) 🎓 Student — learn, explain, homework"
-echo "    6) 🧠 General — anything you throw at me"
-echo "    7) 🔧 Custom — configure everything manually"
-read -p "  Choice [6]: " SPECIALTY_CHOICE
-
-case ${SPECIALTY_CHOICE:-6} in
-    1) SPECIALTY="developer"; DESC="Software developer — code, debug, build projects";;
-    2) SPECIALTY="researcher"; DESC="Researcher — analyze papers, summarize, search";;
-    3) SPECIALTY="writer"; DESC="Writer — content creation, editing, translation";;
-    4) SPECIALTY="security"; DESC="Security researcher — audit, pentest, analyze threats";;
-    5) SPECIALTY="student"; DESC="Student — learn new topics, explain concepts";;
-    6) SPECIALTY="general"; DESC="General assistant — help with anything";;
-    7) SPECIALTY="custom"; DESC="Custom configuration";;
-esac
-
-# Provider
-echo ""
-echo "  AI Provider (where the brain runs):"
-echo "    1) 🏠 Local Ollama — free, private (recommended)"
-echo "    2) ☁️  OpenAI — GPT-4o, GPT-4o-mini (API key needed)"
-echo "    3) ☁️  Anthropic — Claude Sonnet (API key needed)"
-echo "    4) 🔮 DeepSeek — fast & cheap (API key needed)"
-read -p "  Choice [1]: " PROVIDER_CHOICE
-
-case ${PROVIDER_CHOICE:-1} in
-    1) PROVIDER="ollama"; MODEL="qwen2.5:7b"; ENDPOINT="http://localhost:11434";;
-    2) PROVIDER="openai"; MODEL="gpt-4o-mini"; ENDPOINT="https://api.openai.com/v1";;
-    3) PROVIDER="anthropic"; MODEL="claude-sonnet-4"; ENDPOINT="https://api.anthropic.com/v1";;
-    4) PROVIDER="deepseek"; MODEL="deepseek-chat"; ENDPOINT="https://api.deepseek.com/v1";;
-esac
-
-# API key if needed
-API_KEY=""
-if [ "$PROVIDER" != "ollama" ]; then
-    read -p "  Enter your ${PROVIDER} API key: " API_KEY
-fi
-
-# Create config
-cat > "$INSTALL_DIR/config.yaml" << YAML
-# 🐉 Hayula Agents — Configuration
-# Generated by setup wizard
-
-agent:
-  name: "${USER_NAME}'s Agent"
-  specialty: ${SPECIALTY}
-  description: "${DESC}"
-
-model:
-  provider: ${PROVIDER}
-  model: ${MODEL}
-  endpoint: ${ENDPOINT}
-  api_key: ${API_KEY}
-  max_tokens: 4096
-  temperature: 0.7
-
-tools:
-  web_search: true
-  web_browser: false
-  terminal: true
-  filesystem: true
-  code_runner: true
-
-behavior:
-  auto_compact: true
-  max_tool_calls: 25
-  verbose: false
-YAML
-
-# Create run script
+# === 7. اختصار التشغيل ===
 cat > "$INSTALL_DIR/run.sh" << 'SCRIPT'
 #!/usr/bin/env bash
 DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "$DIR"
-python3 hayula_agents.py --config config.yaml "$@"
+python3 hayula_agents.py "$@"
 SCRIPT
 chmod +x "$INSTALL_DIR/run.sh"
 
-# Create symlink
+# === 8. رابط في PATH ===
+mkdir -p "$HOME/.local/bin"
 ln -sf "$INSTALL_DIR/run.sh" "$HOME/.local/bin/hayula" 2>/dev/null || true
 
-# Summary
 echo ""
-echo -e "${GREEN}  ✅ Installation Complete!${NC}"
+echo -e "${GREEN}  ═══════════════════════════════════════${NC}"
+echo -e "${GREEN}  ✅ تم التثبيت بنجاح!${NC}"
+echo -e "${GREEN}  ═══════════════════════════════════════${NC}"
 echo ""
-echo "  📍 Location: ${INSTALL_DIR}"
-echo "  👤 Name:     ${USER_NAME}"
-echo "  🎯 Focus:    ${SPECIALTY}"
-echo "  🧠 Model:    ${PROVIDER}/${MODEL}"
+echo "  📍 ${INSTALL_DIR}"
 echo ""
-echo "  Usage:"
-echo "    cd ~/hayula-agents"
-echo "    python3 hayula_agents.py \"your task here\""
-echo "    # or:"
-echo "    ./run.sh \"your task here\""
+echo "  🚀 للبدء السريع:"
 echo ""
-echo -e "${CYAN}  Enjoy your Hayula Agent! 🐉${NC}"
+echo "    1) افتح الإعداد في المتصفح:"
+echo "       open ${INSTALL_DIR}/setup.html"
+echo "       (أو افتح الملف واختر متصفح)"
+echo ""
+echo "    2) أو شغل الإعداد من الطرفية:"
+echo "       cd ${INSTALL_DIR}"
+echo "       python3 setup_wizard.py"
+echo ""
+echo "    3) بعد الإعداد:"
+echo "       hayula \"مهمتك هنا\""
+echo "       # أو: python3 hayula_agents.py \"مهمتك\""
+echo ""
+echo -e "${CYAN}  🐉 استمتع!${NC}"
