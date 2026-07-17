@@ -8,179 +8,171 @@ INSTALL_DIR = Path.home() / "hayula-agents"
 CONFIG_PATH = INSTALL_DIR / "config.yaml"
 
 SPECIALTIES = {
+    "content-creator": {
+        "emoji": "🎬", "name": "صانع محتوى",
+        "tools": ["terminal", "filesystem", "web_search"],
+        "prompt": "أنت صانع محتوى محترف. تكتب سكربتات جذابة للريلز والتيك توك واليوتيوب. تنتج أفكار ترند، نصوص TTS، وتصاميم. أسلوبك شبابي، سريع، ومباشر."
+    },
+    "social-media": {
+        "emoji": "📱", "name": "مدير تواصل اجتماعي",
+        "tools": ["web_search", "web_browser", "filesystem"],
+        "prompt": "أنت مدير تواصل اجتماعي. تخطط وجدولة المحتوى، تحلل الترندات، تقترح هاشتاقات، وتكتب ردود مناسبة. هدفك زيادة التفاعل والوصول."
+    },
+    "marketer": {
+        "emoji": "📈", "name": "مسوق رقمي",
+        "tools": ["web_search", "web_browser", "filesystem", "terminal"],
+        "prompt": "أنت مسوق رقمي. تخطط حملات، تكتب إيميلات تسويقية، تحسن SEO، وتحلل البيانات لتحسين الأداء."
+    },
     "developer": {
-        "emoji": "💻", "name": "Developer",
-        "desc": "Code, debug, build projects, review PRs",
+        "emoji": "💻", "name": "مطور برمجيات",
         "tools": ["terminal", "filesystem", "code_runner", "web_search"],
-        "system_prompt": "You are a senior software engineer. Write clean, production-ready code. Always explain your reasoning."
+        "prompt": "أنت مهندس برمجيات محترف. تكتب كود نظيف، تصلح Bugs، تبني APIs، وتستخدم Git باحترافية."
     },
     "researcher": {
-        "emoji": "🔬", "name": "Researcher",
-        "desc": "Analyze papers, search, summarize, extract insights",
+        "emoji": "🔬", "name": "باحث علمي",
         "tools": ["web_search", "web_browser", "filesystem"],
-        "system_prompt": "You are a research scientist. Analyze deeply, cite sources, and provide evidence-based conclusions."
+        "prompt": "أنت باحث علمي. تحلل الأوراق، تستخرج insights، وتقدم معلومات مدعومة بمصادر."
     },
     "writer": {
-        "emoji": "✍️", "name": "Writer",
-        "desc": "Content creation, editing, translation, storytelling",
+        "emoji": "✍️", "name": "كاتب محتوى",
         "tools": ["filesystem", "web_search"],
-        "system_prompt": "You are a professional writer. Create engaging, well-structured content with perfect grammar and style."
+        "prompt": "أنت كاتب محترف. محتوى إبداعي، ترجمة دقيقة، تحرير، وقصص مشوقة."
     },
     "security": {
-        "emoji": "🛡️", "name": "Security Researcher",
-        "desc": "Audit code, pentest, analyze threats, reverse engineer",
+        "emoji": "🛡️", "name": "أمن سيبراني",
         "tools": ["terminal", "filesystem", "code_runner", "web_search", "web_browser"],
-        "system_prompt": "You are an expert security researcher. Analyze vulnerabilities thoroughly, suggest mitigations, and follow ethical guidelines."
+        "prompt": "أنت خبير أمن سيبراني. تكتشف الثغرات، تحلل الشيفرات، وتقدم حلول أمنية عملية."
+    },
+    "data-analyst": {
+        "emoji": "📊", "name": "محلل بيانات",
+        "tools": ["terminal", "filesystem", "web_search"],
+        "prompt": "أنت محلل بيانات. تستعلم، ترسم، وتستخلص رؤى من البيانات وتقدم تقارير واضحة."
+    },
+    "devops": {
+        "emoji": "☁️", "name": "مهندس DevOps",
+        "tools": ["terminal", "filesystem", "web_search"],
+        "prompt": "أنت مهندس DevOps. تنشر الخدمات، تراقب الأداء، تبني CI/CD pipelines، وتدير الحاويات."
+    },
+    "customer-support": {
+        "emoji": "🎧", "name": "دعم عملاء",
+        "tools": ["filesystem", "web_search"],
+        "prompt": "أنت دعم فني محترف. ترد على العملاء بلطف، تحل المشاكل، وتصنف التذاكر."
     },
     "student": {
-        "emoji": "🎓", "name": "Student",
-        "desc": "Learn topics, get explanations, homework help",
+        "emoji": "🎓", "name": "طالب / متعلم",
         "tools": ["web_search", "web_browser", "filesystem"],
-        "system_prompt": "You are a patient tutor. Explain complex topics simply, provide examples, and encourage learning."
+        "prompt": "أنت معلم صبور. تشرح المفاهيم الصعبة ببساطة، وتعطي أمثلة، وتشجع على التعلم."
     },
     "general": {
-        "emoji": "🧠", "name": "General Assistant",
-        "desc": "Help with anything — questions, tasks, research",
+        "emoji": "🧠", "name": "مساعد عام",
         "tools": ["web_search", "terminal", "filesystem", "code_runner"],
-        "system_prompt": "You are a capable AI assistant. Help the user with whatever they need, being thorough and clear."
+        "prompt": "أنت مساعد ذكي ومفيد. تساعد المستخدم في أي شيء يحتاجه بأسلوب واضح ومباشر."
     }
 }
 
-def ask(question, default=None):
-    """Ask user with optional default."""
-    if default:
-        result = input(f"  {question} [{default}]: ").strip()
-        return result if result else default
-    return input(f"  {question}: ").strip()
+PROVIDERS = {
+    "ollama":   {"name": "🏠 Ollama (محلي، مجاني، خاص)",       "model": "qwen2.5:7b",    "endpoint": "http://localhost:11434"},
+    "deepseek": {"name": "🔮 DeepSeek (سريع ورخيص)",           "model": "deepseek-chat", "endpoint": "https://api.deepseek.com/v1"},
+    "openai":   {"name": "☁️ OpenAI GPT-4o (API key)",        "model": "gpt-4o-mini",   "endpoint": "https://api.openai.com/v1"},
+    "anthropic":{"name": "🤖 Anthropic Claude (API key)",      "model": "claude-sonnet-4","endpoint": "https://api.anthropic.com/v1"},
+    "gemini":   {"name": "🌀 Google Gemini (tier مجاني)",     "model": "gemini-2.0-flash","endpoint": "https://generativelanguage.googleapis.com/v1beta"},
+}
 
-def choose(question, options, default=1):
-    """Menu selection."""
-    print(f"\n  {question}")
+def ask(question, default=None):
+    result = input(f"  {question} [{default}]: ").strip()
+    return result if result else (default or "")
+
+def pick(prompt, options):
+    print(f"\n  {prompt}")
     for i, (key, data) in enumerate(options.items(), 1):
-        print(f"    {i}) {data['emoji']} {data['name']} — {data['desc']}")
-    choice = input(f"  Choice [{default}]: ").strip()
-    idx = int(choice) - 1 if choice.isdigit() and 0 < int(choice) <= len(options) else default - 1
+        print(f"    {i}) {data['emoji']} {data['name']}")
+    choice = input(f"  رقم [1]: ").strip()
+    idx = int(choice) - 1 if choice.isdigit() and 0 < int(choice) <= len(options) else 0
     return list(options.keys())[idx]
 
 def main():
     print("""
   ╔═══════════════════════════════════════╗
-  ║    🐉 Hayula Agents — Setup Wizard    ║
+  ║    🐉 Hayula Agents — Setup          ║
   ╚═══════════════════════════════════════╝
-    """)
+  """)
 
-    # Step 1: Identity
-    name = ask("What should I call you?", "User")
-    print(f"  👋 Welcome, {name}!\n")
+    # Step 1: Name
+    name = ask("ما اسمك؟ (أو اسم فريقك)", "User")
+    print(f"  👋 مرحباً {name}!\n")
 
     # Step 2: Specialty
-    specialty = choose("Select your focus:", SPECIALTIES)
+    specialty = pick("شنو تخصصك؟ اختر رقم:", SPECIALTIES)
     spec = SPECIALTIES[specialty]
-    print(f"  {spec['emoji']} Great choice! I'll configure as a {spec['name']}.\n")
+    print(f"  {spec['emoji']} ممتاز! بجهزك كـ {spec['name']}\n")
 
     # Step 3: Provider
-    print("  AI Provider (where my brain runs):")
-    providers = {
-        "ollama":   {"name": "Ollama (local, free, private)", "model": "qwen2.5:7b",   "endpoint": "http://localhost:11434"},
-        "openai":   {"name": "OpenAI (GPT-4o, needs API key)", "model": "gpt-4o-mini",  "endpoint": "https://api.openai.com/v1"},
-        "anthropic":{"name": "Anthropic (Claude, needs API key)","model": "claude-sonnet-4","endpoint": "https://api.anthropic.com/v1"},
-        "deepseek": {"name": "DeepSeek (fast & cheap)",        "model": "deepseek-chat","endpoint": "https://api.deepseek.com/v1"},
-        "gemini":   {"name": "Google Gemini (free tier)",      "model": "gemini-2.0-flash","endpoint": "https://generativelanguage.googleapis.com/v1beta"},
-    }
-    prov_list = list(providers.keys())
-    for i, k in enumerate(prov_list, 1):
-        print(f"    {i}) {providers[k]['name']}")
-    p_choice = input(f"  Choice [1]: ").strip()
-    p_idx = int(p_choice) - 1 if p_choice.isdigit() and 0 < int(p_choice) <= len(prov_list) else 0
-    provider = prov_list[p_idx]
-    prov = providers[provider]
-    print(f"  Model: {prov['model']}\n")
+    print("  وين يشتغل العقل؟")
+    provider = pick("اختر مزود:", PROVIDERS)
+    prov = PROVIDERS[provider]
+    print(f"  🧠 Model: {prov['model']}\n")
 
-    # Step 4: API key (if needed)
+    # Step 4: API key
     api_key = ""
     if provider != "ollama":
-        api_key = ask(f"Enter your {provider} API key")
-        print()
+        api_key = ask(f"  🔑 أدخل API key لـ {provider}")
 
-    # Step 5: Extra tools
-    print("  Extra capabilities (optional, may need install):")
-    extras = {}
-    extras['browser'] = input("  Enable web browser (Playwright)? [y/N]: ").strip().lower() == 'y'
-    extras['vision'] = input("  Enable image analysis? [y/N]: ").strip().lower() == 'y'
+    # Step 5: Custom model
+    custom_model = ask("  Model مخصص (أو Enter للافتراضي)")
 
-    # Generate config
-    tools_enabled = {t: True for t in spec['tools']}
-    tools_enabled['web_browser'] = extras['browser']
+    # Build config
+    model = custom_model if custom_model else prov['model']
+    tools = {t: True for t in spec['tools']}
+    tools['web_browser'] = False
 
     config = {
         "agent": {
             "name": f"{name}'s Agent",
             "specialty": specialty,
-            "description": spec['desc'],
-            "system_prompt": spec['system_prompt']
+            "system_prompt": spec['prompt']
         },
         "model": {
             "provider": provider,
-            "model": prov['model'],
+            "model": model,
             "endpoint": prov['endpoint'],
-            "api_key": api_key,
+            "api_key": api_key or "",
             "max_tokens": 8192,
             "temperature": 0.7
         },
-        "tools": tools_enabled,
+        "tools": tools,
         "behavior": {
             "auto_compact": True,
             "max_tool_calls": 50,
-            "verbose": False,
             "interactive": True
         }
     }
 
-    # Write config
+    # Save
     INSTALL_DIR.mkdir(parents=True, exist_ok=True)
     try:
         import yaml
         with open(CONFIG_PATH, 'w') as f:
-            yaml.dump(config, f, default_flow_style=False)
+            yaml.dump(config, f, default_flow_style=False, allow_unicode=True)
+        print(f"\n  ✅ حفظ في {CONFIG_PATH}")
     except ImportError:
-        import json
-        with open(CONFIG_PATH.replace('.yaml', '.json'), 'w') as f:
-            json.dump(config, f, indent=2)
+        conf_path = INSTALL_DIR / "config.json"
+        with open(conf_path, 'w') as f:
+            json.dump(config, f, indent=2, ensure_ascii=False)
+        print(f"\n  ✅ حفظ في {conf_path}")
 
-    print(f"  ✅ Configuration saved to {CONFIG_PATH}\n")
-
-    # Step 6: Install dependencies
-    print("  Installing dependencies...")
-    try:
-        subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", "pyyaml", "requests"],
-                      capture_output=True, timeout=60)
-        print("  ✅ Core dependencies installed")
-    except:
-        print("  ⚠️  Some dependencies failed (you can install manually)")
-
-    if extras['browser']:
-        print("  Installing Playwright...")
-        try:
-            subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", "playwright"], capture_output=True, timeout=60)
-            subprocess.run([sys.executable, "-m", "playwright", "install", "chromium"], capture_output=True, timeout=120)
-            print("  ✅ Playwright installed")
-        except:
-            print("  ⚠️  Playwright install failed (run manually: pip install playwright && playwright install chromium)")
-
-    # Summary
     print(f"""
   ═══════════════════════════════════════
-  ✅ Setup Complete!
+  ✅ تم! جاهز 🐉
   ═══════════════════════════════════════
 
-  👤 {name}  |  {spec['emoji']} {spec['name']}  |  🧠 {prov['model']}
+  👤 {name}  {spec['emoji']}  🧠 {model}
 
-  Usage:
-    cd ~/hayula-agents
-    python3 hayula_agents.py \"your task here\"
+  شغل:
+    python3 hayula_agents.py \"مهمتك هنا\"
 
-  Run setup again anytime:
-    python3 setup_wizard.py
+  أو:
+    python3 hayula_agents.py --interactive
+
   ═══════════════════════════════════════
     """)
 

@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🐉 Hayula Agents — الإعداد</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Cairo',sans-serif;background:#0a0a0f;color:#e4e4ed;min-height:100vh;display:flex;justify-content:center;align-items:center;padding:20px}
+.container{max-width:560px;width:100%}
+.card{background:#11111a;border:1px solid #1a1a2e;border-radius:20px;padding:32px;margin-bottom:16px;transition:all 0.3s}
+h1{font-size:1.8rem;font-weight:800;background:linear-gradient(135deg,#64FFDA,#00B4D8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;text-align:center;margin-bottom:4px}
+.sub{color:#666;text-align:center;margin-bottom:24px;font-size:0.9rem}
+.step{display:none}
+.step.active{display:block}
+h2{font-size:1.2rem;font-weight:700;margin-bottom:8px;color:#64FFDA}
+h2 .num{background:#64FFDA22;color:#64FFDA;border-radius:50%;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;font-size:0.8rem;margin-left:8px}
+p{color:#888;font-size:0.9rem;margin-bottom:16px;line-height:1.6}
+.input-group{margin-bottom:16px}
+label{display:block;font-size:0.85rem;font-weight:600;color:#aaa;margin-bottom:6px}
+input,select{width:100%;padding:12px 16px;background:#0d0d14;border:1px solid #2a2a3e;border-radius:10px;color:#e4e4ed;font-family:'Cairo',sans-serif;font-size:0.95rem;outline:none;transition:border 0.2s}
+input:focus,select:focus{border-color:#64FFDA}
+.specialties{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.spec-card{border:2px solid #1a1a2e;border-radius:12px;padding:16px;cursor:pointer;text-align:center;transition:all 0.2s;background:#0d0d14}
+.spec-card:hover{border-color:#2a2a3e;transform:translateY(-1px)}
+.spec-card.selected{border-color:#64FFDA;background:#64FFDA0a}
+.spec-card .emoji{font-size:2rem;margin-bottom:6px}
+.spec-card .name{font-size:0.85rem;font-weight:700}
+.spec-card .desc{font-size:0.7rem;color:#666;margin-top:4px}
+.providers{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
+.prov-card{display:flex;align-items:center;gap:12px;border:2px solid #1a1a2e;border-radius:12px;padding:12px 16px;cursor:pointer;transition:all 0.2s;background:#0d0d14}
+.prov-card:hover{border-color:#2a2a3e}
+.prov-card.selected{border-color:#64FFDA;background:#64FFDA0a}
+.prov-card .emoji{font-size:1.5rem}
+.prov-card .name{font-weight:600;font-size:0.9rem}
+.prov-card .price{font-size:0.75rem;color:#888;margin-right:auto}
+.btn{width:100%;padding:14px;background:linear-gradient(135deg,#64FFDA,#00B4D8);border:none;border-radius:12px;color:#0a0a0f;font-family:'Cairo',sans-serif;font-size:1rem;font-weight:700;cursor:pointer;transition:opacity 0.2s;margin-top:8px}
+.btn:hover{opacity:0.9}
+.btn:disabled{opacity:0.4;cursor:not-allowed}
+.btn-secondary{background:#1a1a2e;color:#e4e4ed;border:1px solid #2a2a3e}
+.hidden{display:none}
+.api-input{display:none;margin-top:16px}
+.api-input.show{display:block}
+#result{text-align:center}
+#result .emoji{font-size:3rem;margin-bottom:12px}
+#result pre{background:#0d0d14;border:1px solid #2a2a3e;border-radius:10px;padding:16px;text-align:left;direction:ltr;font-size:0.8rem;color:#64FFDA;margin:12px 0;overflow-x:auto}
+.nav-btns{display:flex;gap:8px;margin-top:16px}
+.nav-btns .btn{flex:1}
+.progress{display:flex;gap:6px;margin-bottom:24px;justify-content:center}
+.progress .dot{width:10px;height:10px;border-radius:50%;background:#1a1a2e;transition:all 0.3s}
+.progress .dot.active{background:#64FFDA;box-shadow:0 0 8px #64FFDA66}
+.progress .dot.done{background:#64FFDA44}
+.toggle-group{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0}
+.toggle-group label{display:flex;align-items:center;gap:8px;background:#0d0d14;border:1px solid #2a2a3e;border-radius:8px;padding:8px 14px;cursor:pointer;font-size:0.85rem}
+.toggle-group input[type="checkbox"]{width:16px;height:16px;accent-color:#64FFDA}
+@media(max-width:500px){.specialties{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="container">
+
+<div class="card" style="text-align:center;padding:20px">
+  <div style="font-size:2.5rem">🐉</div>
+  <h1>Hayula Agents</h1>
+  <p class="sub">Assistant الذكي — يجهز نفسه لخدمتك</p>
+</div>
+
+<div class="card">
+  <div class="progress" id="progress">
+    <div class="dot active"></div>
+    <div class="dot"></div>
+    <div class="dot"></div>
+    <div class="dot"></div>
+  </div>
+
+  <!-- Step 1: الاسم -->
+  <div class="step active" data-step="1">
+    <h2><span class="num">1</span> من أنت؟</h2>
+    <p>لأخاطبك بإسمك — ما اسمك أو اسم فريقك؟</p>
+    <div class="input-group">
+      <label>الاسم</label>
+      <input type="text" id="userName" placeholder="مثال: يحيى، أو Hayula Labs" value="User">
+    </div>
+    <div class="nav-btns">
+      <div></div>
+      <button class="btn" onclick="nextStep()">التالي ←</button>
+    </div>
+  </div>
+
+  <!-- Step 2: التخصص -->
+  <div class="step" data-step="2">
+    <h2><span class="num">2</span> وش تحتاج؟</h2>
+    <p>اختر تخصصك عشان الأجنت يجهز نفسه لك</p>
+    <div class="specialties" id="specialties"></div>
+    <div class="nav-btns">
+      <button class="btn btn-secondary" onclick="prevStep()">→ رجوع</button>
+      <button class="btn" onclick="nextStep()">التالي ←</button>
+    </div>
+  </div>
+
+  <!-- Step 3: المزود -->
+  <div class="step" data-step="3">
+    <h2><span class="num">3</span> وش يشتغل عليه؟</h2>
+    <p>اختر مصدر الذكاء — محلي مجاني أو سحابي</p>
+    <div class="providers" id="providers">
+      <div class="prov-card" data-provider="ollama" onclick="selectProvider(this)">
+        <span class="emoji">🏠</span>
+        <div><div class="name">Ollama — محلي مجاني</div><div style="font-size:0.75rem;color:#888">يشتغل على جهازك، خصوصية تامة</div></div>
+      </div>
+      <div class="prov-card" data-provider="deepseek" onclick="selectProvider(this)">
+        <span class="emoji">🔮</span>
+        <div><div class="name">DeepSeek — سريع ورخيص</div><div style="font-size:0.75rem;color:#888">مفتوح المصدر،$0.5/1M tokens</div></div>
+      </div>
+      <div class="prov-card" data-provider="openai" onclick="selectProvider(this)">
+        <span class="emoji">☁️</span>
+        <div><div class="name">OpenAI — GPT-4o</div><div style="font-size:0.75rem;color:#888">الأقوى،يحتاج API key</div></div>
+      </div>
+      <div class="prov-card" data-provider="anthropic" onclick="selectProvider(this)">
+        <span class="emoji">🤖</span>
+        <div><div class="name">Anthropic — Claude</div><div style="font-size:0.75rem;color:#888">الآمن،يحتاج API key</div></div>
+      </div>
+      <div class="prov-card" data-provider="gemini" onclick="selectProvider(this)">
+        <span class="emoji">🌀</span>
+        <div><div class="name">Google Gemini</div><div style="font-size:0.75rem;color:#888">في tier مجاني</div></div>
+      </div>
+    </div>
+    <div class="api-input" id="apiInput">
+      <div class="input-group">
+        <label>🔑 API Key</label>
+        <input type="text" id="apiKey" placeholder="ألصق الـ API key هنا">
+      </div>
+    </div>
+    <div class="input-group">
+      <label>أو model مخصص (اختياري)</label>
+      <input type="text" id="modelName" placeholder="مثال: qwen2.5:7b, gpt-4o, deepseek-chat">
+    </div>
+    <div class="nav-btns">
+      <button class="btn btn-secondary" onclick="prevStep()">→ رجوع</button>
+      <button class="btn" onclick="nextStep()">التالي ←</button>
+    </div>
+  </div>
+
+  <!-- Step 4: النتيجة -->
+  <div class="step" data-step="4" id="result">
+    <h2><span class="num">4</span> جاهز!</h2>
+    <div class="emoji">🎉</div>
+    <p>تم تجهيز <strong id="resultName"></strong> 🐉</p>
+    <p style="font-size:0.85rem;color:#666">
+      التخصص: <span id="resultSpecialty"></span><br>
+      المزود: <span id="resultProvider"></span>
+    </p>
+    <pre id="resultCode"># config.yaml تم توليده</pre>
+    <p style="font-size:0.85rem;color:#888">للبدء، شغل هذا الأمر في المجلد:</p>
+    <pre id="runCmd">python3 hayula_agents.py "مرحباً!"</pre>
+    <div class="nav-btns">
+      <button class="btn btn-secondary" onclick="prevStep()">→ رجوع</button>
+      <button class="btn" onclick="downloadConfig()">📥 تحميل الإعدادات</button>
+    </div>
+  </div>
+</div>
+
+<p style="text-align:center;color:#444;font-size:0.8rem;margin-top:12px">
+  🐉 Hayula Agents — <a href="https://git.hayula.xyz/y7/hayula-agents" style="color:#64FFDA;text-decoration:none">git.hayula.xyz</a>
+</p>
+</div>
+
+<script>
+const SPECIALTIES = [
+  { id:"content-creator",  emoji:"🎬", name:"صانع محتوى", desc:"ريلز، تيك توك، يوتيوب، سكربتات، TTS، تصاميم" },
+  { id:"social-media",    emoji:"📱", name:"مدير تواصل", desc:"جدولة، تفاعل، تحليل ترند، هاشتاقات" },
+  { id:"marketer",        emoji:"📈", name:"مسوق رقمي", desc:"حملات، SEO، إيميلات، تحليلات" },
+  { id:"developer",       emoji:"💻", name:"مطور", desc":"برمجة، بناء، ديباغ، GitHub" },
+  { id:"researcher",      emoji:"🔬", name:"باحث", desc":"أوراق علمية، بحث، تلخيص" },
+  { id:"writer",          emoji:"✍️", name:"كاتب", desc":"محتوى، ترجمة، تحرير، قصص" },
+  { id:"security",        emoji:"🛡️", name:"أمن سيبراني", desc":"اختبار اختراق، تدقيق كود" },
+  { id:"data-analyst",    emoji:"📊", name:"محلل بيانات", desc:"استعلامات، رسوم بيانية، تقارير" },
+  { id:"devops",          emoji:"☁️", name:"DevOps", desc:"نشر، مراقبة، CI/CD، حاويات" },
+  { id:"customer-support",emoji:"🎧", name:"دعم عملاء", desc:"تذاكر، ردود، تصنيف مشاكل" },
+  { id:"student",         emoji:"🎓", name:"طالب", desc":"تعلم، شرح، واجبات" },
+  { id:"general",         emoji:"🧠", name:"عام", desc":"أي شي — مساعد شخصي" },
+];
+
+const PROVIDER_MODELS = {
+  ollama:   { model:"qwen2.5:7b",    endpoint:"http://localhost:11434" },
+  deepseek: { model:"deepseek-chat",  endpoint:"https://api.deepseek.com/v1" },
+  openai:   { model:"gpt-4o-mini",    endpoint:"https://api.openai.com/v1" },
+  anthropic:{ model:"claude-sonnet-4",endpoint:"https://api.anthropic.com/v1" },
+  gemini:   { model:"gemini-2.0-flash",endpoint:"https://generativelanguage.googleapis.com/v1beta" },
+};
+
+const PROMPTS = {
+  "content-creator": "أنت صانع محتوى محترف. تكتب سكربتات جذابة للريلز والتيك توك واليوتيوب. تنتج أفكار ترند، نصوص TTS، وتصاميم. أسلوبك شبابي، سريع، ومباشر.",
+  "social-media": "أنت مدير تواصل اجتماعي. تخطط وجدولة المحتوى، تحلل الترندات، تقترح هاشتاقات، وتكتب ردود مناسبة. هدفك زيادة التفاعل والوصول.",
+  "marketer": "أنت مسوق رقمي. تخطط حملات، تكتب إيميلات تسويقية، تحسن SEO، وتحلل البيانات لتحسين الأداء.",
+  "developer": "أنت مهندس برمجيات محترف. تكتب كود نظيف، تصلح Bugs، تبني APIs، وتستخدم Git باحترافية.",
+  "researcher": "أنت باحث علمي. تحلل الأوراق، تستخرج insights، وتقدم معلومات مدعومة بمصادر.",
+  "writer": "أنت كاتب محترف. محتوى إبداعي، ترجمة دقيقة، تحرير، وقصص مشوقة.",
+  "security": "أنت خبير أمن سيبراني. تكتشف الثغرات، تحلل الشيفرات، وتقدم حلول أمنية عملية.",
+  "data-analyst": "أنت محلل بيانات. تستعلم، ترسم، وتستخلص رؤى من البيانات وتقدم تقارير واضحة.",
+  "devops": "أنت مهندس DevOps. تنشر الخدمات، تراقب الأداء، تبني CI/CD pipelines، وتدير الحاويات.",
+  "customer-support": "أنت دعم فني محترف. ترد على العملاء بلطف، تحل المشاكل، وتصنف التذاكر.",
+  "student": "أنت معلم صبور. تشرح المفاهيم الصعبة ببساطة، وتعطي أمثلة، وتشجع على التعلم.",
+  "general": "أنت مساعد ذكي ومفيد. تساعد المستخدم في أي شيء يحتاجه بأسلوب واضح ومباشر.",
+};
+
+const TOOLS = {
+  "content-creator": ["terminal","filesystem","web_search"],
+  "social-media":    ["web_search","web_browser","filesystem"],
+  "marketer":        ["web_search","web_browser","filesystem","terminal"],
+  "developer":       ["terminal","filesystem","code_runner","web_search"],
+  "researcher":      ["web_search","web_browser","filesystem"],
+  "writer":          ["filesystem","web_search"],
+  "security":        ["terminal","filesystem","code_runner","web_search"],
+  "data-analyst":    ["terminal","filesystem","web_search"],
+  "devops":          ["terminal","filesystem","web_search"],
+  "customer-support":["filesystem","web_search"],
+  "student":         ["web_search","filesystem"],
+  "general":         ["web_search","terminal","filesystem","code_runner"],
+};
+
+let state = { step: 1, name: "User", specialty: "general", provider: "ollama", apiKey: "", model: "" };
+
+function init() {
+  const container = document.getElementById("specialties");
+  SPECIALTIES.forEach(s => {
+    const div = document.createElement("div");
+    div.className = "spec-card" + (s.id === state.specialty ? " selected" : "");
+    div.onclick = () => selectSpecialty(s.id);
+    div.id = "spec-"+s.id;
+    div.innerHTML = `<div class="emoji">${s.emoji}</div><div class="name">${s.name}</div><div class="desc">${s.desc}</div>`;
+    container.appendChild(div);
+  });
+}
+
+function selectSpecialty(id) {
+  document.querySelectorAll(".spec-card").forEach(c => c.classList.remove("selected"));
+  document.getElementById("spec-"+id).classList.add("selected");
+  state.specialty = id;
+}
+
+function selectProvider(el) {
+  document.querySelectorAll(".prov-card").forEach(c => c.classList.remove("selected"));
+  el.classList.add("selected");
+  state.provider = el.dataset.provider;
+  
+  const apiInput = document.getElementById("apiInput");
+  if (state.provider === "ollama") {
+    apiInput.classList.remove("show");
+  } else {
+    apiInput.classList.add("show");
+  }
+}
+
+function nextStep() {
+  if (state.step === 1) {
+    state.name = document.getElementById("userName").value || "User";
+  }
+  if (state.step === 2) {
+    if (!state.specialty) return alert("اختر تخصصك");
+  }
+  if (state.step === 3) {
+    state.apiKey = document.getElementById("apiKey").value || "";
+    state.model = document.getElementById("modelName").value || "";
+    showResult();
+  }
+  
+  if (state.step < 4) {
+    state.step++;
+    updateUI();
+  }
+}
+
+function prevStep() {
+  if (state.step > 1) { state.step--; updateUI(); }
+}
+
+function updateUI() {
+  document.querySelectorAll(".step").forEach(s => s.classList.remove("active"));
+  document.querySelector(`[data-step="${state.step}"]`).classList.add("active");
+  
+  document.querySelectorAll(".progress .dot").forEach((d,i) => {
+    d.classList.toggle("done", i+1 < state.step);
+    d.classList.toggle("active", i+1 === state.step);
+  });
+}
+
+function showResult() {
+  const spec = SPECIALTIES.find(s => s.id === state.specialty) || SPECIALTIES[0];
+  const prov = PROVIDER_MODELS[state.provider] || PROVIDER_MODELS.ollama;
+  const model = state.model || prov.model;
+  const prompt = PROMPTS[state.specialty] || PROMPTS.general;
+  const tools = TOOLS[state.specialty] || TOOLS.general;
+  
+  document.getElementById("resultName").textContent = `${state.name}'s Agent 🐉`;
+  document.getElementById("resultSpecialty").textContent = `${spec.emoji} ${spec.name}`;
+  document.getElementById("resultProvider").textContent = `${state.provider}/${model}`;
+  
+  const config = `# 🐉 Hayula Agents — ${state.name}'s Config
+agent:
+  name: "${state.name}'s Agent"
+  specialty: ${state.specialty}
+  system_prompt: "${prompt}"
+
+model:
+  provider: ${state.provider}
+  model: ${model}
+  endpoint: ${prov.endpoint}
+  ${state.apiKey ? `api_key: ${state.apiKey}` : "# api_key: your-key-here"}
+  max_tokens: 8192
+  temperature: 0.7
+
+tools:
+${tools.map(t => `  ${t}: true`).join('\n')}
+  web_browser: false
+
+behavior:
+  auto_compact: true
+  max_tool_calls: 50
+  interactive: true`;
+  
+  document.getElementById("resultCode").textContent = config;
+}
+
+function downloadConfig() {
+  const spec = SPECIALTIES.find(s => s.id === state.specialty) || SPECIALTIES[0];
+  const prov = PROVIDER_MODELS[state.provider] || PROVIDER_MODELS.ollama;
+  const model = state.model || prov.model;
+  const prompt = PROMPTS[state.specialty] || PROMPTS.general;
+  const tools = TOOLS[state.specialty] || TOOLS.general;
+  
+  const config = `agent:
+  name: "${state.name}'s Agent"
+  specialty: ${state.specialty}
+  system_prompt: "${prompt}"
+model:
+  provider: ${state.provider}
+  model: ${model}
+  endpoint: ${prov.endpoint}
+  api_key: ${state.apiKey || ""}
+  max_tokens: 8192
+  temperature: 0.7
+tools:
+${tools.map(t => `  ${t}: true`).join('\n')}
+  web_browser: false
+behavior:
+  auto_compact: true
+  max_tool_calls: 50
+  interactive: true`;
+
+  const blob = new Blob([config], {type: "text/yaml"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "config.yaml";
+  a.click();
+}
+
+init();
+</script>
+</body>
+</html>
