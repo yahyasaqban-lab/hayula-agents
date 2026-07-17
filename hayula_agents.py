@@ -811,17 +811,62 @@ Provide a comprehensive, well-organized final answer. Include file paths, code s
 def main():
     import argparse
     
+    # === First-run detection ===
+    CONFIG_DIRS = [
+        Path.home() / "hayula-agents" / "config.yaml",
+        Path("config.yaml"),
+        Path("config.json"),
+    ]
+    has_config = any(p.exists() for p in CONFIG_DIRS)
+    
+    if not has_config:
+        print("\n  🐉 Hayula Agents — First Run!\n")
+        print("  No configuration found. Let's set you up.\n")
+        # Try to run setup wizard
+        wizard_paths = [
+            Path(__file__).parent / "setup_wizard.py",
+            Path.home() / "hayula-agents" / "setup_wizard.py",
+            Path("setup_wizard.py"),
+        ]
+        wizard = None
+        for w in wizard_paths:
+            if w.exists():
+                wizard = w
+                break
+        if wizard:
+            print(f"  Launching setup wizard...\n")
+            subprocess.run([sys.executable, str(wizard)])
+            print()
+        else:
+            print("  ⚠️  Setup wizard not found. Create config.yaml manually.")
+            print("  See: https://git.hayula.xyz/y7/hayula-agents\n")
+            return
+    
     parser = argparse.ArgumentParser(description="Hayula Agents — General AI Agent with Multi-Agent Orchestration")
     parser.add_argument("task", nargs="*", help="Task to execute")
-    parser.add_argument("--config", "-c", help="Config file path")
+    parser.add_argument("--config", "-c", help="Config file path (default: auto-detect)")
     parser.add_argument("--interactive", "-i", action="store_true", help="Interactive mode")
     parser.add_argument("--plan", "-p", action="store_true", help="Plan mode: auto-decompose & delegate")
+    parser.add_argument("--setup", action="store_true", help="Run setup wizard again")
     parser.add_argument("--version", "-v", action="store_true", help="Show version")
     
     args = parser.parse_args()
     
     if args.version:
         print("Hayula Agents v2.0.0 — Multi-Agent Orchestration")
+        return
+    
+    if args.setup:
+        wizard_paths = [
+            Path(__file__).parent / "setup_wizard.py",
+            Path.home() / "hayula-agents" / "setup_wizard.py",
+            Path("setup_wizard.py"),
+        ]
+        for w in wizard_paths:
+            if w.exists():
+                subprocess.run([sys.executable, str(w)])
+                return
+        print("Setup wizard not found. Download from git.hayula.xyz")
         return
     
     config = load_config(args.config)
