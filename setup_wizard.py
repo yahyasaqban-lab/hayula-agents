@@ -95,7 +95,12 @@ def ask(question, default=None):
 def pick(prompt, options):
     print(f"\n  {prompt}")
     for i, (key, data) in enumerate(options.items(), 1):
-        print(f"    {i}) {data['emoji']} {data['name']}")
+        name = data['name']
+        # Strip emoji on Windows for console compatibility
+        if sys.platform == "win32":
+            import re
+            name = re.sub(r'[^\x00-\x7F]', '', name).strip()
+        print(f"    {i}) {name}")
     choice = input(f"  Number [1]: ").strip()
     idx = int(choice) - 1 if choice.isdigit() and 0 < int(choice) <= len(options) else 0
     return list(options.keys())[idx]
@@ -114,7 +119,7 @@ def main():
     # Step 2: Specialty
     specialty = pick("What do you need? Pick a number:", SPECIALTIES)
     spec = SPECIALTIES[specialty]
-    print(f"  {spec['emoji']} Great! Setting you up as {spec['name']}\n")
+    print(f"  Great! Setting you up as {spec['name']}\n")
 
     # Step 3: Provider
     print("  Where should the brain run?")
