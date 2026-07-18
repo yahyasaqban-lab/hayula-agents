@@ -3,15 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>🐉 Hayula Agents — الإعداد</title>
+<title>🐉 Hayula Agents — الإعداد (Windows / Mac / Linux)</title>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800&display=swap" rel="stylesheet">
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-body{font-family:'Cairo',sans-serif;background:#0a0a0f;color:#e4e4ed;min-height:100vh;display:flex;justify-content:center;align-items:center;padding:20px}
-.container{max-width:560px;width:100%}
+body{font-family:'Cairo',sans-serif;background:#0a0a0f;color:#e4e4ed;min-height:100vh;padding:20px}
+.container{max-width:640px;width:100%;margin:0 auto}
 .card{background:#11111a;border:1px solid #1a1a2e;border-radius:20px;padding:32px;margin-bottom:16px;transition:all 0.3s}
 h1{font-size:1.8rem;font-weight:800;background:linear-gradient(135deg,#64FFDA,#00B4D8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;text-align:center;margin-bottom:4px}
-.sub{color:#666;text-align:center;margin-bottom:24px;font-size:0.9rem}
+.sub{color:#666;text-align:center;margin-bottom:16px;font-size:0.9rem}
 .step{display:none}
 .step.active{display:block}
 h2{font-size:1.2rem;font-weight:700;margin-bottom:8px;color:#64FFDA}
@@ -54,7 +54,28 @@ input:focus,select:focus{border-color:#64FFDA}
 .toggle-group{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0}
 .toggle-group label{display:flex;align-items:center;gap:8px;background:#0d0d14;border:1px solid #2a2a3e;border-radius:8px;padding:8px 14px;cursor:pointer;font-size:0.85rem}
 .toggle-group input[type="checkbox"]{width:16px;height:16px;accent-color:#64FFDA}
-@media(max-width:500px){.specialties{grid-template-columns:1fr}}
+
+/* Platform Tabs */
+.platform-tabs{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap}
+.platform-tab{flex:1;min-width:100px;padding:12px;border:2px solid #1a1a2e;border-radius:12px;cursor:pointer;text-align:center;transition:all 0.2s;background:#0d0d14;font-family:'Cairo',sans-serif;font-size:0.95rem;font-weight:700;color:#888}
+.platform-tab:hover{border-color:#2a2a3e}
+.platform-tab.active{border-color:#64FFDA;background:#64FFDA0a;color:#64FFDA}
+.platform-tab .p-emoji{font-size:1.5rem;display:block;margin-bottom:4px}
+.platform-guide{display:none;margin-bottom:20px;padding:16px;background:#0d0d14;border:1px solid #2a2a3e;border-radius:12px}
+.platform-guide.active{display:block}
+.platform-guide h3{color:#64FFDA;font-size:1rem;margin-bottom:10px}
+.platform-guide p, .platform-guide li{color:#b0b0c0;font-size:0.85rem;line-height:1.7}
+.platform-guide ul{padding-right:20px;margin-bottom:10px}
+.platform-guide li{margin-bottom:4px}
+.platform-guide code{background:#1a1a2e;color:#64FFDA;padding:2px 6px;border-radius:4px;font-size:0.8rem}
+.platform-guide .install-box{background:#0a0a0f;border:1px solid #2a2a3e;border-radius:8px;padding:12px;margin:10px 0;text-align:left;direction:ltr;font-family:monospace;font-size:0.8rem;color:#64FFDA;overflow-x:auto}
+.file-tree{background:#0a0a0f;border:1px solid #1a1a2e;border-radius:8px;padding:12px;margin:8px 0;font-size:0.8rem;direction:ltr;text-align:left;color:#b0b0c0;line-height:1.6}
+.file-tree .dir{color:#64FFDA}
+.file-tree .file{color:#e4e4ed}
+.badge-win{background:#0078D722;color:#0078D7;padding:2px 8px;border-radius:4px;font-size:0.7rem;font-weight:700}
+.badge-mac{background:#A2AAAD22;color:#A2AAAD;padding:2px 8px;border-radius:4px;font-size:0.7rem;font-weight:700}
+.badge-lin{background:#FFA50022;color:#FFA500;padding:2px 8px;border-radius:4px;font-size:0.7rem;font-weight:700}
+@media(max-width:500px){.specialties{grid-template-columns:1fr}.platform-tab{min-width:80px;padding:8px}}
 </style>
 </head>
 <body>
@@ -64,6 +85,82 @@ input:focus,select:focus{border-color:#64FFDA}
   <div style="font-size:2.5rem">🐉</div>
   <h1>Hayula Agents</h1>
   <p class="sub">Assistant الذكي — يجهز نفسه لخدمتك</p>
+</div>
+
+<!-- منصات -->
+<div class="card">
+  <h2 style="font-size:1rem;margin-bottom:12px">🖥️ اختر منصتك</h2>
+  <div class="platform-tabs">
+    <div class="platform-tab active" data-platform="windows" onclick="selectPlatform('windows')">
+      <span class="p-emoji">🪟</span>
+      Windows
+    </div>
+    <div class="platform-tab" data-platform="mac" onclick="selectPlatform('mac')">
+      <span class="p-emoji">🍎</span>
+      macOS
+    </div>
+    <div class="platform-tab" data-platform="linux" onclick="selectPlatform('linux')">
+      <span class="p-emoji">🐧</span>
+      Linux
+    </div>
+  </div>
+
+  <!-- 🪟 Windows Guide -->
+  <div class="platform-guide active" id="guide-windows">
+    <h3>🪟 تثبيت على Windows</h3>
+
+    <p><strong>الطريقة 1 — تلقائي (موصى به):</strong></p>
+    <ol>
+      <li>حمّل <code>install.bat</code> من <a href="https://git.hayula.xyz/y7/hayula-agents/raw/branch/main/install.bat" style="color:#64FFDA">git.hayula.xyz</a></li>
+      <li>احفظ الملف على سطح المكتب</li>
+      <li>اضغط <strong>نقرًا مزدوجًا</strong> ✅</li>
+    </ol>
+    <p style="font-size:0.8rem;color:#888">install.bat يتكفل بـ: فحص Python ← تحميل → تثبيت → اختصارات</p>
+
+    <p style="margin-top:12px"><strong>الطريقة 2 — يدوي (PowerShell كمسؤول):</strong></p>
+    <div class="install-box">mkdir "$env:USERPROFILE\hayula-agents"<br>cd "$env:USERPROFILE\hayula-agents"<br><br>Invoke-WebRequest -Uri "https://git.hayula.xyz/y7/hayula-agents/raw/branch/main/hayula_agents.py" -OutFile "hayula_agents.py"<br>Invoke-WebRequest -Uri "https://git.hayula.xyz/y7/hayula-agents/raw/branch/main/setup.html" -OutFile "setup.html"<br><br>pip install openai pyyaml requests httpx<br>python hayula_agents.py "مهمتك هنا"</div>
+
+    <p><strong>الطريقة 3 — باستخدام Git:</strong></p>
+    <div class="install-box">git clone https://git.hayula.xyz/y7/hayula-agents.git<br>cd hayula-agents<br>.\install.bat<br>python hayula_agents.py --interactive</div>
+
+    <p style="margin-top:12px"><strong>📍 الملفات بعد التثبيت:</strong></p>
+    <div class="file-tree"><span class="dir">%USERPROFILE%\hayula-agents\</span><br>├── <span class="file">hayula_agents.py</span><br>├── <span class="file">setup.html</span><br>├── <span class="file">setup_wizard.py</span><br>├── <span class="dir">config\</span><br>│   ├── <span class="file">default.yaml</span><br>│   └── <span class="file">agent_config.yaml</span><br>└── <span class="dir">examples\</span></div>
+
+    <p style="margin-top:8px"><strong>🖥️ اختصارات سطح المكتب:</strong> 🐉 Hayula Agent + 🎯 Hayula Setup</p>
+  </div>
+
+  <!-- 🍎 macOS Guide -->
+  <div class="platform-guide" id="guide-mac">
+    <h3>🍎 تثبيت على macOS</h3>
+
+    <p><strong>الطريقة 1 — سريع:</strong></p>
+    <div class="install-box">git clone https://git.hayula.xyz/y7/hayula-agents.git<br>cd hayula-agents<br>bash install.sh<br>python3 hayula_agents.py "Your task"</div>
+
+    <p><strong>الطريقة 2 — يدوي:</strong></p>
+    <div class="install-box">mkdir ~/hayula-agents && cd ~/hayula-agents<br>curl -O https://git.hayula.xyz/y7/hayula-agents/raw/branch/main/hayula_agents.py<br>curl -O https://git.hayula.xyz/y7/hayula-agents/raw/branch/main/setup.html<br>pip3 install openai pyyaml requests httpx<br>python3 hayula_agents.py --interactive</div>
+
+    <p style="margin-top:12px"><strong>📍 الملفات بعد التثبيت:</strong></p>
+    <div class="file-tree"><span class="dir">~/hayula-agents/</span><br>├── <span class="file">hayula_agents.py</span><br>├── <span class="file">setup.html</span><br>├── <span class="dir">config/</span><br>│   ├── <span class="file">default.yaml</span><br>│   └── <span class="file">agent_config.yaml</span><br>└── <span class="dir">examples/</span></div>
+
+    <p><span class="badge-mac">مهم</span> تأكد من تثبيت Xcode CLI tools: <code>xcode-select --install</code></p>
+  </div>
+
+  <!-- 🐧 Linux Guide -->
+  <div class="platform-guide" id="guide-linux">
+    <h3>🐧 تثبيت على Linux</h3>
+
+    <p><strong>الطريقة 1 — سريع:</strong></p>
+    <div class="install-box">git clone https://git.hayula.xyz/y7/hayula-agents.git<br>cd hayula-agents<br>bash install.sh<br>python3 hayula_agents.py "Your task"</div>
+
+    <p><strong>الطريقة 2 — يدوي:</strong></p>
+    <div class="install-box">mkdir ~/hayula-agents && cd ~/hayula-agents<br>wget https://git.hayula.xyz/y7/hayula-agents/raw/branch/main/hayula_agents.py<br>wget https://git.hayula.xyz/y7/hayula-agents/raw/branch/main/setup.html<br>pip3 install openai pyyaml requests httpx<br>python3 hayula_agents.py --interactive</div>
+
+    <p><span class="badge-lin">مهم</span> تأكد من تثبيت Python و pip: <code>apt install python3 python3-pip git</code></p>
+  </div>
+
+  <hr style="border:0;border-top:1px solid #1a1a2e;margin:16px 0">
+
+  <p style="font-size:0.85rem;color:#888;text-align:center">⬇️ بعد التثبيت، تابع الإعداد بالأسفل ⬇️</p>
 </div>
 
 <div class="card">
@@ -170,15 +267,15 @@ const SPECIALTIES = [
   { id:"content-creator",  emoji:"🎬", name:"صانع محتوى", desc:"ريلز، تيك توك، يوتيوب، سكربتات، TTS، تصاميم" },
   { id:"social-media",    emoji:"📱", name:"مدير تواصل", desc:"جدولة، تفاعل، تحليل ترند، هاشتاقات" },
   { id:"marketer",        emoji:"📈", name:"مسوق رقمي", desc:"حملات، SEO، إيميلات، تحليلات" },
-  { id:"developer",       emoji:"💻", name:"مطور", desc":"برمجة، بناء، ديباغ، GitHub" },
-  { id:"researcher",      emoji:"🔬", name:"باحث", desc":"أوراق علمية، بحث، تلخيص" },
-  { id:"writer",          emoji:"✍️", name:"كاتب", desc":"محتوى، ترجمة، تحرير، قصص" },
-  { id:"security",        emoji:"🛡️", name:"أمن سيبراني", desc":"اختبار اختراق، تدقيق كود" },
+  { id:"developer",       emoji:"💻", name:"مطور", desc:"برمجة، بناء، ديباغ، GitHub" },
+  { id:"researcher",      emoji:"🔬", name:"باحث", desc:"أوراق علمية، بحث، تلخيص" },
+  { id:"writer",          emoji:"✍️", name:"كاتب", desc:"محتوى، ترجمة، تحرير، قصص" },
+  { id:"security",        emoji:"🛡️", name:"أمن سيبراني", desc:"اختبار اختراق، تدقيق كود" },
   { id:"data-analyst",    emoji:"📊", name:"محلل بيانات", desc:"استعلامات، رسوم بيانية، تقارير" },
   { id:"devops",          emoji:"☁️", name:"DevOps", desc:"نشر، مراقبة، CI/CD، حاويات" },
   { id:"customer-support",emoji:"🎧", name:"دعم عملاء", desc:"تذاكر، ردود، تصنيف مشاكل" },
-  { id:"student",         emoji:"🎓", name:"طالب", desc":"تعلم، شرح، واجبات" },
-  { id:"general",         emoji:"🧠", name:"عام", desc":"أي شي — مساعد شخصي" },
+  { id:"student",         emoji:"🎓", name:"طالب", desc:"تعلم، شرح، واجبات" },
+  { id:"general",         emoji:"🧠", name:"عام", desc:"أي شي — مساعد شخصي" },
 ];
 
 const PROVIDER_MODELS = {
@@ -219,7 +316,15 @@ const TOOLS = {
   "general":         ["web_search","terminal","filesystem","code_runner"],
 };
 
-let state = { step: 1, name: "User", specialty: "general", provider: "ollama", apiKey: "", model: "" };
+let state = { step: 1, name: "User", specialty: "general", provider: "ollama", apiKey: "", model: "", platform: "windows" };
+
+function selectPlatform(platform) {
+  state.platform = platform;
+  document.querySelectorAll(".platform-tab").forEach(t => t.classList.remove("active"));
+  document.querySelector(`[data-platform="${platform}"]`).classList.add("active");
+  document.querySelectorAll(".platform-guide").forEach(g => g.classList.remove("active"));
+  document.getElementById("guide-" + platform).classList.add("active");
+}
 
 function init() {
   const container = document.getElementById("specialties");
@@ -243,7 +348,6 @@ function selectProvider(el) {
   document.querySelectorAll(".prov-card").forEach(c => c.classList.remove("selected"));
   el.classList.add("selected");
   state.provider = el.dataset.provider;
-  
   const apiInput = document.getElementById("apiInput");
   if (state.provider === "ollama") {
     apiInput.classList.remove("show");
@@ -264,7 +368,6 @@ function nextStep() {
     state.model = document.getElementById("modelName").value || "";
     showResult();
   }
-  
   if (state.step < 4) {
     state.step++;
     updateUI();
@@ -278,7 +381,6 @@ function prevStep() {
 function updateUI() {
   document.querySelectorAll(".step").forEach(s => s.classList.remove("active"));
   document.querySelector(`[data-step="${state.step}"]`).classList.add("active");
-  
   document.querySelectorAll(".progress .dot").forEach((d,i) => {
     d.classList.toggle("done", i+1 < state.step);
     d.classList.toggle("active", i+1 === state.step);
@@ -291,17 +393,14 @@ function showResult() {
   const model = state.model || prov.model;
   const prompt = PROMPTS[state.specialty] || PROMPTS.general;
   const tools = TOOLS[state.specialty] || TOOLS.general;
-  
   document.getElementById("resultName").textContent = `${state.name}'s Agent 🐉`;
   document.getElementById("resultSpecialty").textContent = `${spec.emoji} ${spec.name}`;
   document.getElementById("resultProvider").textContent = `${state.provider}/${model}`;
-  
   const config = `# 🐉 Hayula Agents — ${state.name}'s Config
 agent:
   name: "${state.name}'s Agent"
   specialty: ${state.specialty}
   system_prompt: "${prompt}"
-
 model:
   provider: ${state.provider}
   model: ${model}
@@ -309,16 +408,13 @@ model:
   ${state.apiKey ? `api_key: ${state.apiKey}` : "# api_key: your-key-here"}
   max_tokens: 8192
   temperature: 0.7
-
 tools:
 ${tools.map(t => `  ${t}: true`).join('\n')}
   web_browser: false
-
 behavior:
   auto_compact: true
   max_tool_calls: 50
   interactive: true`;
-  
   document.getElementById("resultCode").textContent = config;
 }
 
@@ -328,7 +424,6 @@ function downloadConfig() {
   const model = state.model || prov.model;
   const prompt = PROMPTS[state.specialty] || PROMPTS.general;
   const tools = TOOLS[state.specialty] || TOOLS.general;
-  
   const config = `agent:
   name: "${state.name}'s Agent"
   specialty: ${state.specialty}
@@ -347,7 +442,6 @@ behavior:
   auto_compact: true
   max_tool_calls: 50
   interactive: true`;
-
   const blob = new Blob([config], {type: "text/yaml"});
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
