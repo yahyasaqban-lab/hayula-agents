@@ -8,12 +8,10 @@ if sys.platform == "win32":
     import codecs
     sys.stdin = codecs.getreader("utf-8")(sys.stdin.buffer)
     sys.stdout = codecs.getwriter("utf-8")(sys.stdout.buffer)
-    # Try to set console to UTF-8
     try:
         subprocess.run(["chcp", "65001"], shell=True, capture_output=True)
     except: pass
-    print("\n⚠️  استخدم Windows Terminal (wt) لأفضل ظهور للعربية")
-    print("⚠️  Install Windows Terminal: https://apps.microsoft.com/detail/9n0dx20hk701")
+
 from pathlib import Path
 
 INSTALL_DIR = Path.home() / "hayula-agents"
@@ -21,73 +19,73 @@ CONFIG_PATH = INSTALL_DIR / "config.yaml"
 
 SPECIALTIES = {
     "content-creator": {
-        "emoji": "🎬", "name": "صانع محتوى",
+        "emoji": "🎬", "name": "Content Creator",
         "tools": ["terminal", "filesystem", "web_search"],
-        "prompt": "أنت صانع محتوى محترف. تكتب سكربتات جذابة للريلز والتيك توك واليوتيوب. تنتج أفكار ترند، نصوص TTS، وتصاميم. أسلوبك شبابي، سريع، ومباشر."
+        "prompt": "You are a professional content creator. You write engaging scripts for Reels, TikTok, and YouTube. You produce trending ideas, TTS scripts, and designs. Your style is youthful, fast, and direct."
     },
     "social-media": {
-        "emoji": "📱", "name": "مدير تواصل اجتماعي",
+        "emoji": "📱", "name": "Social Media Manager",
         "tools": ["web_search", "web_browser", "filesystem"],
-        "prompt": "أنت مدير تواصل اجتماعي. تخطط وجدولة المحتوى، تحلل الترندات، تقترح هاشتاقات، وتكتب ردود مناسبة. هدفك زيادة التفاعل والوصول."
+        "prompt": "You are a social media manager. You plan and schedule content, analyze trends, suggest hashtags, and write appropriate responses. Your goal is to increase engagement and reach."
     },
     "marketer": {
-        "emoji": "📈", "name": "مسوق رقمي",
+        "emoji": "📈", "name": "Digital Marketer",
         "tools": ["web_search", "web_browser", "filesystem", "terminal"],
-        "prompt": "أنت مسوق رقمي. تخطط حملات، تكتب إيميلات تسويقية، تحسن SEO، وتحلل البيانات لتحسين الأداء."
+        "prompt": "You are a digital marketer. You plan campaigns, write marketing emails, improve SEO, and analyze data to optimize performance."
     },
     "developer": {
-        "emoji": "💻", "name": "مطور برمجيات",
+        "emoji": "💻", "name": "Software Developer",
         "tools": ["terminal", "filesystem", "code_runner", "web_search"],
-        "prompt": "أنت مهندس برمجيات محترف. تكتب كود نظيف، تصلح Bugs، تبني APIs، وتستخدم Git باحترافية."
+        "prompt": "You are a professional software engineer. You write clean code, fix bugs, build APIs, and use Git professionally."
     },
     "researcher": {
-        "emoji": "🔬", "name": "باحث علمي",
+        "emoji": "🔬", "name": "Researcher",
         "tools": ["web_search", "web_browser", "filesystem"],
-        "prompt": "أنت باحث علمي. تحلل الأوراق، تستخرج insights، وتقدم معلومات مدعومة بمصادر."
+        "prompt": "You are a scientific researcher. You analyze papers, extract insights, and provide information backed by sources."
     },
     "writer": {
-        "emoji": "✍️", "name": "كاتب محتوى",
+        "emoji": "✍️", "name": "Writer",
         "tools": ["filesystem", "web_search"],
-        "prompt": "أنت كاتب محترف. محتوى إبداعي، ترجمة دقيقة، تحرير، وقصص مشوقة."
+        "prompt": "You are a professional writer. Creative content, accurate translation, editing, and engaging stories."
     },
     "security": {
-        "emoji": "🛡️", "name": "أمن سيبراني",
+        "emoji": "🛡️", "name": "Cybersecurity Expert",
         "tools": ["terminal", "filesystem", "code_runner", "web_search", "web_browser"],
-        "prompt": "أنت خبير أمن سيبراني. تكتشف الثغرات، تحلل الشيفرات، وتقدم حلول أمنية عملية."
+        "prompt": "You are a cybersecurity expert. You detect vulnerabilities, analyze code, and provide practical security solutions."
     },
     "data-analyst": {
-        "emoji": "📊", "name": "محلل بيانات",
+        "emoji": "📊", "name": "Data Analyst",
         "tools": ["terminal", "filesystem", "web_search"],
-        "prompt": "أنت محلل بيانات. تستعلم، ترسم، وتستخلص رؤى من البيانات وتقدم تقارير واضحة."
+        "prompt": "You are a data analyst. You query, visualize, and extract insights from data and present clear reports."
     },
     "devops": {
-        "emoji": "☁️", "name": "مهندس DevOps",
+        "emoji": "☁️", "name": "DevOps Engineer",
         "tools": ["terminal", "filesystem", "web_search"],
-        "prompt": "أنت مهندس DevOps. تنشر الخدمات، تراقب الأداء، تبني CI/CD pipelines، وتدير الحاويات."
+        "prompt": "You are a DevOps engineer. You deploy services, monitor performance, build CI/CD pipelines, and manage containers."
     },
     "customer-support": {
-        "emoji": "🎧", "name": "دعم عملاء",
+        "emoji": "🎧", "name": "Customer Support",
         "tools": ["filesystem", "web_search"],
-        "prompt": "أنت دعم فني محترف. ترد على العملاء بلطف، تحل المشاكل، وتصنف التذاكر."
+        "prompt": "You are a professional support agent. You respond kindly to customers, solve problems, and categorize tickets."
     },
     "student": {
-        "emoji": "🎓", "name": "طالب / متعلم",
+        "emoji": "🎓", "name": "Student / Learner",
         "tools": ["web_search", "web_browser", "filesystem"],
-        "prompt": "أنت معلم صبور. تشرح المفاهيم الصعبة ببساطة، وتعطي أمثلة، وتشجع على التعلم."
+        "prompt": "You are a patient teacher. You explain difficult concepts simply, give examples, and encourage learning."
     },
     "general": {
-        "emoji": "🧠", "name": "مساعد عام",
+        "emoji": "🧠", "name": "General Assistant",
         "tools": ["web_search", "terminal", "filesystem", "code_runner"],
-        "prompt": "أنت مساعد ذكي ومفيد. تساعد المستخدم في أي شيء يحتاجه بأسلوب واضح ومباشر."
+        "prompt": "You are a smart and helpful assistant. You help the user with anything they need in a clear and direct style."
     }
 }
 
 PROVIDERS = {
-    "ollama":   {"emoji": "🏠", "name": "Ollama (محلي، مجاني، خاص)",       "model": "qwen2.5:7b",    "endpoint": "http://localhost:11434"},
-    "deepseek": {"emoji": "🔮", "name": "DeepSeek (سريع ورخيص)",           "model": "deepseek-chat", "endpoint": "https://api.deepseek.com/v1"},
-    "openai":   {"emoji": "☁️", "name": "OpenAI GPT-4o (API key)",        "model": "gpt-4o-mini",   "endpoint": "https://api.openai.com/v1"},
-    "anthropic":{"emoji": "🤖", "name": "Anthropic Claude (API key)",      "model": "claude-sonnet-4","endpoint": "https://api.anthropic.com/v1"},
-    "gemini":   {"emoji": "🌀", "name": "Google Gemini (tier مجاني)",     "model": "gemini-2.0-flash","endpoint": "https://generativelanguage.googleapis.com/v1beta"},
+    "ollama":   {"emoji": "🏠", "name": "Ollama (Local, Free, Private)",   "model": "qwen2.5:7b",    "endpoint": "http://localhost:11434"},
+    "deepseek": {"emoji": "🔮", "name": "DeepSeek (Fast & Cheap)",          "model": "deepseek-chat", "endpoint": "https://api.deepseek.com/v1"},
+    "openai":   {"emoji": "☁️", "name": "OpenAI GPT-4o (API key)",         "model": "gpt-4o-mini",   "endpoint": "https://api.openai.com/v1"},
+    "anthropic":{"emoji": "🤖", "name": "Anthropic Claude (API key)",       "model": "claude-sonnet-4","endpoint": "https://api.anthropic.com/v1"},
+    "gemini":   {"emoji": "🌀", "name": "Google Gemini (Free tier)",        "model": "gemini-2.0-flash","endpoint": "https://generativelanguage.googleapis.com/v1beta"},
 }
 
 def ask(question, default=None):
@@ -98,7 +96,7 @@ def pick(prompt, options):
     print(f"\n  {prompt}")
     for i, (key, data) in enumerate(options.items(), 1):
         print(f"    {i}) {data['emoji']} {data['name']}")
-    choice = input(f"  رقم [1]: ").strip()
+    choice = input(f"  Number [1]: ").strip()
     idx = int(choice) - 1 if choice.isdigit() and 0 < int(choice) <= len(options) else 0
     return list(options.keys())[idx]
 
@@ -110,27 +108,27 @@ def main():
   """)
 
     # Step 1: Name
-    name = ask("ما اسمك؟ (أو اسم فريقك)", "User")
-    print(f"  👋 مرحباً {name}!\n")
+    name = ask("What's your name? (or team name)", "User")
+    print(f"  👋 Welcome {name}!\n")
 
     # Step 2: Specialty
-    specialty = pick("شنو تخصصك؟ اختر رقم:", SPECIALTIES)
+    specialty = pick("What do you need? Pick a number:", SPECIALTIES)
     spec = SPECIALTIES[specialty]
-    print(f"  {spec['emoji']} ممتاز! بجهزك كـ {spec['name']}\n")
+    print(f"  {spec['emoji']} Great! Setting you up as {spec['name']}\n")
 
     # Step 3: Provider
-    print("  وين يشتغل العقل؟")
-    provider = pick("اختر مزود:", PROVIDERS)
+    print("  Where should the brain run?")
+    provider = pick("Choose a provider:", PROVIDERS)
     prov = PROVIDERS[provider]
     print(f"  🧠 Model: {prov['model']}\n")
 
     # Step 4: API key
     api_key = ""
     if provider != "ollama":
-        api_key = ask(f"  🔑 أدخل API key لـ {provider}")
+        api_key = ask(f"  🔑 Enter API key for {provider}")
 
     # Step 5: Custom model
-    custom_model = ask("  Model مخصص (أو Enter للافتراضي)")
+    custom_model = ask("  Custom model (or Enter for default)")
 
     # Build config
     model = custom_model if custom_model else prov['model']
@@ -165,24 +163,24 @@ def main():
         import yaml
         with open(CONFIG_PATH, 'w') as f:
             yaml.dump(config, f, default_flow_style=False, allow_unicode=True)
-        print(f"\n  ✅ حفظ في {CONFIG_PATH}")
+        print(f"\n  ✅ Saved to {CONFIG_PATH}")
     except ImportError:
         conf_path = INSTALL_DIR / "config.json"
         with open(conf_path, 'w') as f:
             json.dump(config, f, indent=2, ensure_ascii=False)
-        print(f"\n  ✅ حفظ في {conf_path}")
+        print(f"\n  ✅ Saved to {conf_path}")
 
     print(f"""
   ═══════════════════════════════════════
-  ✅ تم! جاهز 🐉
+  ✅ Ready! 🐉
   ═══════════════════════════════════════
 
   👤 {name}  {spec['emoji']}  🧠 {model}
 
-  شغل:
-    python3 hayula_agents.py \"مهمتك هنا\"
+  Run:
+    python3 hayula_agents.py "your task here"
 
-  أو:
+  Or:
     python3 hayula_agents.py --interactive
 
   ═══════════════════════════════════════
