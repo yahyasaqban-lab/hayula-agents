@@ -12,6 +12,8 @@ if sys.platform == "win32":
     try:
         subprocess.run(["chcp", "65001"], shell=True, capture_output=True)
     except: pass
+    print("\n⚠️  استخدم Windows Terminal (wt) لأفضل ظهور للعربية")
+    print("⚠️  Install Windows Terminal: https://apps.microsoft.com/detail/9n0dx20hk701")
 from pathlib import Path
 
 INSTALL_DIR = Path.home() / "hayula-agents"
