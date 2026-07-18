@@ -31,13 +31,11 @@ echo  [2/4] 📁 إنشاء المجلد...
 set "INSTALL_DIR=%USERPROFILE%\hayula-agents"
 mkdir "%INSTALL_DIR%" 2>nul
 
-:: Step 3: Download files using PowerShell (no curl needed!)
+:: Step 3: Download files
 echo  [3/4] 📥 تحميل الملفات...
-powershell -Command "
-    Invoke-WebRequest -Uri 'https://git.hayula.xyz/y7/hayula-agents/raw/branch/main/hayula_agents.py' -OutFile '%INSTALL_DIR%\hayula_agents.py'
-    Invoke-WebRequest -Uri 'https://git.hayula.xyz/y7/hayula-agents/raw/branch/main/setup_wizard.py' -OutFile '%INSTALL_DIR%\setup_wizard.py'
-    Invoke-WebRequest -Uri 'https://git.hayula.xyz/y7/hayula-agents/raw/branch/main/setup.html' -OutFile '%INSTALL_DIR%\setup.html'
-" 2>nul
+set "BASE=https://git.hayula.xyz/y7/hayula-agents/raw/branch/main"
+set "DIR=%INSTALL_DIR%"
+powershell -Command "& {[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; try{$w=New-Object Net.WebClient;$w.DownloadFile('%BASE%/hayula_agents.py','%DIR%/hayula_agents.py');$w.DownloadFile('%BASE%/setup_wizard.py','%DIR%/setup_wizard.py');$w.DownloadFile('%BASE%/setup.html','%DIR%/setup.html');Write-Host 'Download OK'}catch{Write-Host 'Error: '+$_.Exception.Message;exit 1}}" 2>nul
 echo  ✅ تم التحميل!
 
 :: Step 4: Install dependencies
@@ -46,20 +44,8 @@ python -m pip install --quiet pyyaml requests 2>nul
 echo  ✅ تم!
 
 :: Create shortcut on desktop
-powershell -Command "
-    \$ws = New-Object -ComObject WScript.Shell
-    \$lnk = \$ws.CreateShortcut('%USERPROFILE%\\Desktop\\Hayula Agent 🐉.lnk')
-    \$lnk.TargetPath = 'cmd.exe'
-    \$lnk.Arguments = '/k cd /d %INSTALL_DIR% \x26\x26 python hayula_agents.py --interactive'
-    \$lnk.IconLocation = '%INSTALL_DIR%\\hayula_agents.py, 0'
-    \$lnk.Save()
-
-    \$lnk2 = \$ws.CreateShortcut('%USERPROFILE%\\Desktop\\Hayula Setup 🎯.lnk')
-    \$lnk2.TargetPath = '%INSTALL_DIR%\\setup.html'
-    \$lnk2.Save()
-
-    echo ✅ اختصارات سطح المكتب تم إنشاؤها
-" 2>nul
+powershell -Command "& {$ws=New-Object -ComObject WScript.Shell;$lnk=$ws.CreateShortcut([Environment]::GetFolderPath('Desktop')+'\Hayula Agent.lnk');$lnk.TargetPath='cmd.exe';$lnk.Arguments='/k cd /d %INSTALL_DIR% && python hayula_agents.py --interactive';$lnk.Save();$lnk2=$ws.CreateShortcut([Environment]::GetFolderPath('Desktop')+'\Hayula Setup.lnk');$lnk2.TargetPath='%INSTALL_DIR%\setup.html';$lnk2.Save();Write-Host 'Shortcuts created'}" 2>nul
+echo  ✅ اختصارات سطح المكتب تم إنشاؤها
 
 :: Done!
 echo.

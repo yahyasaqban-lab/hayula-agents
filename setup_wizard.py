@@ -2,6 +2,16 @@
 """🐉 Hayula Agents — Setup Wizard (First-Run Configuration)"""
 
 import json, os, sys, subprocess
+
+# ── Windows UTF-8 support ──
+if sys.platform == "win32":
+    import codecs
+    sys.stdin = codecs.getreader("utf-8")(sys.stdin.buffer)
+    sys.stdout = codecs.getwriter("utf-8")(sys.stdout.buffer)
+    # Try to set console to UTF-8
+    try:
+        subprocess.run(["chcp", "65001"], shell=True, capture_output=True)
+    except: pass
 from pathlib import Path
 
 INSTALL_DIR = Path.home() / "hayula-agents"
@@ -71,11 +81,11 @@ SPECIALTIES = {
 }
 
 PROVIDERS = {
-    "ollama":   {"name": "🏠 Ollama (محلي، مجاني، خاص)",       "model": "qwen2.5:7b",    "endpoint": "http://localhost:11434"},
-    "deepseek": {"name": "🔮 DeepSeek (سريع ورخيص)",           "model": "deepseek-chat", "endpoint": "https://api.deepseek.com/v1"},
-    "openai":   {"name": "☁️ OpenAI GPT-4o (API key)",        "model": "gpt-4o-mini",   "endpoint": "https://api.openai.com/v1"},
-    "anthropic":{"name": "🤖 Anthropic Claude (API key)",      "model": "claude-sonnet-4","endpoint": "https://api.anthropic.com/v1"},
-    "gemini":   {"name": "🌀 Google Gemini (tier مجاني)",     "model": "gemini-2.0-flash","endpoint": "https://generativelanguage.googleapis.com/v1beta"},
+    "ollama":   {"emoji": "🏠", "name": "Ollama (محلي، مجاني، خاص)",       "model": "qwen2.5:7b",    "endpoint": "http://localhost:11434"},
+    "deepseek": {"emoji": "🔮", "name": "DeepSeek (سريع ورخيص)",           "model": "deepseek-chat", "endpoint": "https://api.deepseek.com/v1"},
+    "openai":   {"emoji": "☁️", "name": "OpenAI GPT-4o (API key)",        "model": "gpt-4o-mini",   "endpoint": "https://api.openai.com/v1"},
+    "anthropic":{"emoji": "🤖", "name": "Anthropic Claude (API key)",      "model": "claude-sonnet-4","endpoint": "https://api.anthropic.com/v1"},
+    "gemini":   {"emoji": "🌀", "name": "Google Gemini (tier مجاني)",     "model": "gemini-2.0-flash","endpoint": "https://generativelanguage.googleapis.com/v1beta"},
 }
 
 def ask(question, default=None):
