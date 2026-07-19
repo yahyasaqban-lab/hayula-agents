@@ -100,19 +100,19 @@ python hayula_agents.py "$@"
 SCRIPT
 chmod +x "$INSTALL_DIR/run.sh"
 
-# === 7. رابط في PATH ===
+# === 7. رابط في PATH + تشغيل تلقائي ===
 mkdir -p "$HOME/.local/bin"
 ln -sf "$INSTALL_DIR/run.sh" "$HOME/.local/bin/hayula" 2>/dev/null || true
 
-# أضف ~/.local/bin لـ PATH تلقائياً (Linux فقط)
+# أضف ~/.local/bin لـ PATH تلقائياً (Linux) — عشان تكتب hayula مباشرة
 if [ "$OS" = "linux" ]; then
     BASHRC="$HOME/.bashrc"
     if [ -f "$BASHRC" ]; then
-        if ! grep -q '\.local/bin' "$BASHRC" 2>/dev/null; then
+        if ! grep -q '\.local/bin.*PATH' "$BASHRC" 2>/dev/null; then
             echo '' >> "$BASHRC"
             echo '# Hayula Agent' >> "$BASHRC"
             echo 'export PATH="$HOME/.local/bin:$PATH"' >> "$BASHRC"
-            echo -e "  ${GREEN}✓${NC} path أضيف إلى ~/.bashrc"
+            echo -e "  ${GREEN}✓${NC} 'hayula' أمر متاح: أضيف إلى ~/.bashrc"
         fi
     fi
 fi
