@@ -46,11 +46,14 @@ def ask(question, default=None):
 def pick(prompt, options):
     print()
     print(f"  {prompt}")
-    for i, (key, data) in enumerate(options.items(), 1):
+    items = list(options.items())
+    for i, (key, data) in enumerate(items, 1):
         print(f"    {i}) {data['name']}")
     choice = input(f"  Number [1]: ").strip()
-    idx = int(choice) - 1 if choice.isdigit() and 0 < int(choice) <= len(options) else 0
-    return list(options.keys())[idx]
+    # Handle "1,2,3" or "123" or "1 2 3" — take first valid number
+    choice = choice.replace(",", " ").split()[0] if choice.strip() else "1"
+    idx = max(0, min(int(choice) - 1, len(items) - 1)) if choice.isdigit() else 0
+    return items[idx][0]
 
 def main():
     print()
