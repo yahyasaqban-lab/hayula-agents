@@ -12,7 +12,7 @@ echo "  ║    🐉 Hayula Agents — Installation    ║"
 echo "  ╚═══════════════════════════════════════╝"
 echo -e "${NC}"
 
-# === 1. تحقق من نظام التشغيل ===
+# === 1. نظام التشغيل ===
 OS="unknown"
 case "$(uname -s)" in
     Darwin*)  OS="macos" ;;
@@ -21,30 +21,30 @@ case "$(uname -s)" in
 esac
 echo -e "  ${GREEN}✓${NC} النظام: ${OS}"
 
-# === 2. تحقق من Python — وحمّله إذا ما موجود ===
+# === 2. Python ===
 PYTHON=""
-if command -v python3 &>/dev/null; then
-    PYTHON="python3"
-elif command -v python &>/dev/null; then
-    PYTHON="python"
-else
+for cmd in python3.12 python3.11 python3; do
+    if command -v $cmd &>/dev/null; then
+        PYTHON=$cmd
+        break
+    fi
+done
+
+if [ -z "$PYTHON" ]; then
     echo -e "  ${YELLOW}⚠ Python غير موجود. جارٍ التثبيت...${NC}"
     if [ "$OS" = "macos" ]; then
-        # macOS — استخدم installer الرسمي (لا يحتاج brew)
-        echo "  📥 تحميل Python 3.12 من python.org..."
         curl -sfL -o /tmp/python-installer.pkg "https://www.python.org/ftp/python/3.12.0/python-3.12.0-macos11.pkg"
         sudo installer -pkg /tmp/python-installer.pkg -target /
         PYTHON="python3"
     elif [ "$OS" = "linux" ]; then
-        # Linux — استخدم apt/yum
         if command -v apt &>/dev/null; then
-            sudo apt update -qq && sudo apt install -y -qq python3 python3-pip
+            sudo apt update -qq && sudo apt install -y -qq python3 python3-venv python3-pip
         elif command -v yum &>/dev/null; then
             sudo yum install -y python3 python3-pip
         elif command -v apk &>/dev/null; then
             sudo apk add python3 py3-pip
         else
-            echo -e "  ${RED}✗ ما عرفت أشغل مدير الحزم. ركب Python 3 يدوي.${NC}"
+            echo -e "  ${RED}✗ ما عرفت مدير الحزم. ركب Python 3 يدوي.${NC}"
             exit 1
         fi
         PYTHON="python3"
@@ -54,20 +54,13 @@ fi
 PY_VER=$($PYTHON -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')
 echo -e "  ${GREEN}✓${NC} Python ${PY_VER}"
 
-# === 3. تحقق من pip ===
-if ! $PYTHON -m pip --version &>/dev/null; then
-    echo -e "  ${YELLOW}⚠ pip غير موجود. جارٍ التثبيت...${NC}"
-    curl -sfL https://bootstrap.pypa.io/get-pip.py | $PYTHON
-fi
-echo -e "  ${GREEN}✓${NC} pip"
-
-# === 4. إنشاء مجلد التثبيت ===
+# === 3. مجلد التثبيت ===
 INSTALL_DIR="$HOME/hayula-agents"
 mkdir -p "$INSTALL_DIR"
 cd "$INSTALL_DIR"
 echo -e "  ${GREEN}✓${NC} المجلد: ${INSTALL_DIR}"
 
-# === 5. تحميل الملفات ===
+# === 4. تنزيل الملفات ===
 echo ""
 echo "  📥 تحميل الملفات..."
 BASE_URL="https://git.hayula.xyz/raw/y7/hayula-agents"
@@ -80,45 +73,34 @@ for file in $FILES; do
     fi
 done
 
-# === 6. تثبيت الحزم ===
+# === 5. Virtual Environment (يتجنب PEP 668) ===
 echo ""
-echo "  📦 تثبيت الحزم..."
-$PYTHON -m pip install --quiet --upgrade pip 2>/dev/null || true
-$PYTHON -m pip install --quiet pyyaml requests 2>/dev/null
-echo -e "  ${GREEN}✓${NC} الحزم الأساسية"
+echo "  🔧 إعداد البيئة الافتراضية..."
+$PYTHON -m venv venv
+source venv/bin/activate
+pip install --upgrade pip -q
+pip install pyyaml requests -q
+echo -e "  ${GREEN}✓${NC} الحزم الأساسية (في venv)"
 
-# === 7. اختصار التشغيل ===
+# === 6. اختصار التشغيل ===
 cat > "$INSTALL_DIR/run.sh" << 'SCRIPT'
 #!/usr/bin/env bash
 DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "$DIR"
-python3 hayula_agents.py "$@"
+source "$DIR/venv/bin/activate"
+python hayula_agents.py "$@"
 SCRIPT
 chmod +x "$INSTALL_DIR/run.sh"
 
-# === 8. رابط في PATH ===
+# === 7. رابط في PATH ===
 mkdir -p "$HOME/.local/bin"
 ln -sf "$INSTALL_DIR/run.sh" "$HOME/.local/bin/hayula" 2>/dev/null || true
 
+# === 8. تم! ===
 echo ""
-echo -e "${GREEN}  ═══════════════════════════════════════${NC}"
-echo -e "${GREEN}  ✅ تم التثبيت بنجاح!${NC}"
-echo -e "${GREEN}  ═══════════════════════════════════════${NC}"
+echo "  🎉 تم التثبيت!"
 echo ""
-echo "  📍 ${INSTALL_DIR}"
+echo "  شغّل:"
+echo "    ~/.local/bin/hayula \"مهمتك هنا\""
+echo "    أو:  cd ~/hayula-agents && source venv/bin/activate && python hayula_agents.py"
 echo ""
-echo "  🚀 للبدء السريع:"
-echo ""
-echo "    1) افتح الإعداد في المتصفح:"
-echo "       open ${INSTALL_DIR}/setup.html"
-echo "       (أو افتح الملف واختر متصفح)"
-echo ""
-echo "    2) أو شغل الإعداد من الطرفية:"
-echo "       cd ${INSTALL_DIR}"
-echo "       python3 setup_wizard.py"
-echo ""
-echo "    3) بعد الإعداد:"
-echo "       hayula \"مهمتك هنا\""
-echo "       # أو: python3 hayula_agents.py \"مهمتك\""
-echo ""
-echo -e "${CYAN}  🐉 استمتع!${NC}"
