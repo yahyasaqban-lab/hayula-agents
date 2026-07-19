@@ -340,19 +340,34 @@ class HayulaAgents:
         model = model_cfg.get("model", "deepseek-chat")
         
         if provider == "deepseek":
-            api_key = os.environ.get("DEEPSEEK_API_KEY")
+            api_key = os.environ.get("DEEPSEEK_API_KEY") or model_cfg.get("api_key")
             if not api_key:
                 print("❌ Set DEEPSEEK_API_KEY for deepseek provider")
                 sys.exit(1)
             self.client = OpenAI(api_key=api_key, base_url="https://api.deepseek.com/v1")
             self.model = model or "deepseek-chat"
         elif provider == "openrouter" or not provider:
-            api_key = os.environ.get("OPENROUTER_API_KEY")
+            api_key = os.environ.get("OPENROUTER_API_KEY") or model_cfg.get("api_key")
             if not api_key:
                 print("❌ Set OPENROUTER_API_KEY")
                 sys.exit(1)
             self.client = OpenAI(api_key=api_key, base_url="https://openrouter.ai/api/v1")
             self.model = model or "mistralai/mistral-small-3.1-24b-instruct:free"
+        elif provider == "anthropic":
+            api_key = os.environ.get("ANTHROPIC_API_KEY") or model_cfg.get("api_key")
+            if not api_key:
+                print("❌ Set ANTHROPIC_API_KEY or add api_key to config")
+                sys.exit(1)
+            try:
+                import anthropic
+            except ImportError:
+                print("📦 Installing anthropic...")
+                subprocess.check_call([sys.executable, "-m", "pip", "install", "anthropic", "-q"])
+                import anthropic
+            self.anthropic_client = anthropic.Anthropic(api_key=api_key)
+            self.model = model or "claude-sonnet-4-20250514"
+            print(f"  🧠 Using Anthropic: {self.model}")
+            self._anthropic_mode = True
         elif provider == "ollama":
             try:
                 self.client = OpenAI(api_key="ollama", base_url="http://localhost:11434/v1")
@@ -529,6 +544,26 @@ TOOL: agent("Write a sample API client using Flask", "prototype")
     def _call_model(self):
         """Call the LLM."""
         try:
+            if getattr(self, '_anthropic_mode', False):
+                import anthropic
+                # Convert OpenAI-style messages to Anthropic format
+                system_msg = ""
+                msgs = []
+                for m in self.conversation:
+                    if m["role"] == "system":
+                        system_msg = m["content"]
+                    elif m["role"] in ("user", "assistant"):
+                        msgs.append({"role": m["role"], "content": m["content"]})
+                
+                resp = self.anthropic_client.messages.create(
+                    model=self.model,
+                    max_tokens=int(self.config.get("model", {}).get("max_tokens", 4096)),
+                    system=system_msg or None,
+                    messages=msgs,
+                    temperature=float(self.config.get("model", {}).get("temperature", 0.7)),
+                )
+                return resp.content[0].text
+            
             resp = self.client.chat.completions.create(
                 model=self.model,
                 messages=self.conversation,
