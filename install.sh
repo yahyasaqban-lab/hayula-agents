@@ -93,15 +93,16 @@ echo -e "  ${GREEN}✓${NC} الحزم الأساسية (في venv)"
 # === 6. اختصار التشغيل + Dashboard ===
 cat > "$INSTALL_DIR/run.sh" << 'SCRIPT'
 #!/usr/bin/env bash
-DIR="$(cd "$(dirname "$0")" && pwd)"
+DIR="$(cd "$(dirname "$(readlink -f "$0" 2>/dev/null || echo "$0")")" && pwd)"
 cd "$DIR"
-source "$DIR/venv/bin/activate"
+source "$DIR/venv/bin/activate" 2>/dev/null
 if [ "$1" = "dashboard" ]; then
     echo ""
     echo "  🐉 Hayula Agent Dashboard"
     echo "  ─────────────────────────"
     echo "  افتح: http://localhost:5050"
     echo ""
+    cd "$DIR"
     python3 -m http.server 5050 --bind 0.0.0.0 2>/dev/null
 else
     python hayula_agents.py "$@"
