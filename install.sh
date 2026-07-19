@@ -103,7 +103,7 @@ if [ "$1" = "dashboard" ]; then
     echo "  افتح: http://localhost:5050"
     echo ""
     cd "$DIR"
-    python3 -m http.server 5050 --bind 0.0.0.0 2>/dev/null
+    python3 dashboard_server.py
 else
     python hayula_agents.py "$@"
 fi

@@ -125,79 +125,99 @@ function switchTab(name, btn) {
   btn.classList.add('active')
 }
 
+// ═══ API ═══
+const API = '/api'
+
+async function api(path, data) {
+  try {
+    const opts = {headers: {'Content-Type': 'application/json'}}
+    if (data) { opts.method = 'POST'; opts.body = JSON.stringify(data) }
+    const r = await fetch(API + path, opts)
+    return await r.json()
+  } catch(e) { return {error: e.message} }
+}
+
 // ═══ Status Refresh ═══
 async function refreshStatus() {
-  // Check services
-  const checks = {
-    'svc-ollama': async () => {
-      try { const r = await fetch('http://localhost:11434/api/tags', {signal: AbortSignal.timeout(2000)}); return r.ok ? '🟢 Online' : '🔴 Error' }
-      catch { return '🔴 Offline' }
-    },
-    'svc-python': async () => '🟢 ' + (navigator.userAgent.match(/Python/) ? 'Embedded' : 'Available'),
-    'svc-network': async () => navigator.onLine ? '🟢 Online' : '🔴 Offline',
-    'svc-agent': async () => {
-      // Check if config exists
-      try {
-        const r = await fetch('/config.yaml', {signal: AbortSignal.timeout(1000)})
-        return r.ok ? '🟢 Configured' : '🟡 No config'
-      } catch { return '🟢 Ready' }
-    }
-  }
-  
-  for (const [id, check] of Object.entries(checks)) {
-    const el = document.getElementById(id)
-    const result = await check()
-    el.textContent = result
-    el.className = 'value ' + (result.includes('🟢') ? 'green' : result.includes('🟡') ? 'yellow' : 'red')
-  }
+  const status = await api('/status')
+  document.getElementById('statusBadge').textContent = status.ollama === 'online' ? '🟢 شغال' : '🟡 متوقف'
+  document.getElementById('statusBadge').className = 'status ' + (status.ollama === 'online' ? 'online' : 'offline')
+  document.getElementById('svc-ollama').textContent = status.ollama === 'online' ? '🟢 Online' : '🔴 Offline'
+  document.getElementById('svc-ollama').className = 'value ' + (status.ollama === 'online' ? 'green' : 'red')
+  document.getElementById('svc-python').textContent = '🟢 ' + (status.python || 'OK')
+  document.getElementById('svc-python').className = 'value green'
+  document.getElementById('svc-agent').textContent = status.agent === 'configured' ? '🟢 Configured' : '🟡 No Config'
+  document.getElementById('svc-agent').className = 'value ' + (status.agent === 'configured' ? 'green' : 'yellow')
 }
 
 // ═══ Load Config ═══
 async function loadConfig() {
-  try {
-    // Read config via local API endpoint
-    const resp = await fetch('/api/config')
-    if (resp.ok) {
-      const cfg = await resp.json()
-      const table = document.getElementById('configTable')
-      table.innerHTML = Object.entries(cfg).map(([k,v]) => 
-        `<tr><td>${k}</td><td>${typeof v === 'object' ? JSON.stringify(v) : v}</td></tr>`
-      ).join('')
-    }
-  } catch(e) {
-    // Try reading config.yaml directly
+  const cfg = await api('/config')
+  if (cfg && cfg.model) {
     const table = document.getElementById('configTable')
-    table.innerHTML = `<tr><td>Config Path</td><td>~/hayula-agents/config.yaml</td></tr>`
+    const items = [
+      ['User', cfg.agent?.name || '-'],
+      ['Role', cfg.agent?.specialty || '-'],
+      ['Provider', cfg.model?.provider || '-'],
+      ['Model', cfg.model?.model || '-'],
+      ['Endpoint', cfg.model?.endpoint || '-'],
+      ['API Key', (cfg.model?.api_key || '').slice(0, 12) + '...' || '-'],
+    ]
+    table.innerHTML = items.map(([k,v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')
   }
 }
 
+// ═══ Setup from Dashboard ═══
+function openSetup() {
+  const p = prompt('Provider (ollama/openai/anthropic/deepseek/gemini):', 'anthropic')
+  if (!p) return
+  const k = prompt('API Key (or Enter for none):', '')
+  api('/setup', {provider: p, api_key: k}).then(r => {
+    alert('✅ Saved! Restart agent to apply.')
+    loadConfig()
+  })
+}
+
 // ═══ Run Task ═══
-function runTask(task) {
+async function runTask(task) {
   const log = document.getElementById('latestLog')
-  log.textContent = `🏃 تشغيل: hayula "${task}"...`
-  // In real mode this would call the agent API
+  log.textContent = '🏃 جاري التشغيل...'
+  const r = await api('/task', {task})
+  log.textContent = r.ok ? (r.stdout || '✅ Done') : (r.stderr || '❌ Error')
 }
 
 function openChat() {
-  alert('💬 افتح terminal واكتب:\n\nhayula --interactive')
+  alert('💬 في terminal:\nhayula --interactive')
 }
 
 // ═══ Terminal ═══
-function sendCommand() {
+let cmdCount = 0
+async function sendCommand() {
   const input = document.getElementById('cmdInput')
   const log = document.getElementById('logArea')
   const cmd = input.value.trim()
   if (!cmd) return
-  log.textContent += `\n$ ${cmd}\n🏃 جاري التشغيل...\n`
+  cmdCount++
+  log.textContent += `\n$ ${cmd}\n🏃...`
   input.value = ''
-  // In real mode this would execute via API
+  const r = await api('/shell', {cmd})
+  log.textContent += r.ok ? (r.stdout || '✅ Done') : (r.stderr || '❌ Error')
+  log.scrollTop = log.scrollHeight
+}
+
+// ═══ Update Agent ═══
+async function updateAgent() {
+  const log = document.getElementById('logArea')
+  log.textContent = '🔄 جاري التحديث...'
+  const r = await api('/update')
+  log.textContent = r.ok ? '✅ Updated!' : '❌ ' + (r.stderr || 'Error')
 }
 
 // ═══ Init ═══
 document.addEventListener('DOMContentLoaded', () => {
   refreshStatus()
   loadConfig()
-  setInterval(refreshStatus, 10000)
+  setInterval(refreshStatus, 15000)
 })
 </script>
 </body>
