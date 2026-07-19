@@ -63,19 +63,27 @@ echo -e "  ${GREEN}✓${NC} المجلد: ${INSTALL_DIR}"
 # === 4. تنزيل الملفات ===
 echo ""
 echo "  📥 تحميل الملفات..."
-BASE_URL="https://git.hayula.xyz/raw/y7/hayula-agents"
+BASE_URL="https://git.hayula.xyz/y7/hayula-agents/raw/branch/main"
 FILES="hayula_agents.py setup_wizard.py setup.html"
 for file in $FILES; do
-    if curl -sfL --max-time 15 "$BASE_URL/branch/main/$file" -o "$file" 2>/dev/null; then
+    if curl -sfL --max-time 15 "$BASE_URL/$file" -o "$file" 2>/dev/null; then
         echo -e "  ${GREEN}✓${NC} ${file}"
     else
         echo -e "  ${YELLOW}⚠ فشل تحميل ${file}${NC}"
     fi
 done
 
-# === 5. Virtual Environment (يتجنب PEP 668) ===
+# === 5. التأكد من توفر venv ===
 echo ""
-echo "  🔧 إعداد البيئة الافتراضية..."
+echo "  🔧 تجهيز البيئة الافتراضية..."
+if ! $PYTHON -c "import ensurepip" &>/dev/null 2>&1; then
+    echo -e "  ${YELLOW}⚠ python3-venv غير مثبت. جارٍ التثبيت...${NC}"
+    if command -v apt &>/dev/null; then
+        sudo apt install -y -qq ${PYTHON}-venv 2>/dev/null || sudo apt install -y -qq python3-venv python3-pip
+    elif command -v yum &>/dev/null; then
+        sudo yum install -y python3-venv
+    fi
+fi
 $PYTHON -m venv venv
 source venv/bin/activate
 pip install --upgrade pip -q
