@@ -104,11 +104,24 @@ chmod +x "$INSTALL_DIR/run.sh"
 mkdir -p "$HOME/.local/bin"
 ln -sf "$INSTALL_DIR/run.sh" "$HOME/.local/bin/hayula" 2>/dev/null || true
 
+# أضف ~/.local/bin لـ PATH تلقائياً (Linux فقط)
+if [ "$OS" = "linux" ]; then
+    BASHRC="$HOME/.bashrc"
+    if [ -f "$BASHRC" ]; then
+        if ! grep -q '\.local/bin' "$BASHRC" 2>/dev/null; then
+            echo '' >> "$BASHRC"
+            echo '# Hayula Agent' >> "$BASHRC"
+            echo 'export PATH="$HOME/.local/bin:$PATH"' >> "$BASHRC"
+            echo -e "  ${GREEN}✓${NC} path أضيف إلى ~/.bashrc"
+        fi
+    fi
+fi
+
 # === 8. تم! ===
 echo ""
 echo "  🎉 تم التثبيت!"
 echo ""
-echo "  شغّل:"
-echo "    ~/.local/bin/hayula \"مهمتك هنا\""
+echo "  افتح terminal جديد واكتب:"
+echo "    hayula \"مهمتك هنا\""
 echo "    أو:  cd ~/hayula-agents && source venv/bin/activate && python hayula_agents.py"
 echo ""
