@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🐉 Hayula Agent — Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Cairo',sans-serif;background:#0a0a0f;color:#e4e4ed;padding:20px}
+.container{max-width:720px;margin:0 auto}
+.header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:10px}
+.header h1{font-size:1.5rem;font-weight:800;background:linear-gradient(135deg,#64FFDA,#00B4D8);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.header .status{font-size:0.85rem;padding:6px 14px;border-radius:20px;background:#1a1a2e}
+.header .status.online{color:#64FFDA;border:1px solid #64FFDA33}
+.header .status.offline{color:#ff4757;border:1px solid #ff475733}
+.card{background:#11111a;border:1px solid #1a1a2e;border-radius:16px;padding:20px;margin-bottom:12px}
+.card-title{font-weight:700;font-size:0.9rem;color:#64FFDA;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:500px){.row{grid-template-columns:1fr}}
+.stat{background:#0d0d14;border-radius:10px;padding:14px;text-align:center}
+.stat .label{font-size:0.75rem;color:#666;margin-bottom:4px}
+.stat .value{font-size:1.2rem;font-weight:700;color:#e4e4ed}
+.stat .value.green{color:#64FFDA}
+.stat .value.yellow{color:#FFD93D}
+.stat .value.red{color:#ff4757}
+table{width:100%;border-collapse:collapse;font-size:0.85rem}
+td{padding:10px;border-bottom:1px solid #1a1a2e;color:#aaa}
+td:first-child{color:#64FFDA;font-weight:600;width:120px}
+tr:last-child td{border:none}
+pre{background:#0d0d14;padding:12px;border-radius:8px;font-size:0.8rem;color:#aaa;overflow-x:auto;direction:ltr;text-align:left;max-height:200px;overflow-y:auto}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.actions button{background:#1a1a2e;border:1px solid #2a2a3e;color:#e4e4ed;padding:8px 16px;border-radius:8px;cursor:pointer;font-family:'Cairo',sans-serif;font-size:0.85rem;transition:.2s}
+.actions button:hover{background:#2a2a3e;border-color:#64FFDA33}
+.tabs{display:flex;gap:4px;margin-bottom:12px;flex-wrap:wrap}
+.tab{background:transparent;border:none;color:#666;padding:6px 14px;border-radius:8px;cursor:pointer;font-family:'Cairo',sans-serif;font-size:0.85rem;font-weight:600}
+.tab.active{background:#64FFDA;color:#0a0a0f}
+.tab-content{display:none}
+.tab-content.active{display:block}
+#logArea{background:#0d0d14;border-radius:8px;padding:12px;font-size:0.8rem;color:#aaa;direction:ltr;text-align:left;max-height:300px;overflow-y:auto;font-family:monospace;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>🐉 Hayula Agent</h1>
+    <span class="status online" id="statusBadge">🟢 شغال</span>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('dashboard',this)">📊 Dashboard</button>
+    <button class="tab" onclick="switchTab('config',this)">⚙️ الإعدادات</button>
+    <button class="tab" onclick="switchTab('terminal',this)">💻 Terminal</button>
+  </div>
+
+  <!-- 📊 Dashboard -->
+  <div id="tab-dashboard" class="tab-content active">
+    <div class="row">
+      <div class="card">
+        <div class="card-title">🤖 Agent Status</div>
+        <div id="agentStatus">جاري التحميل...</div>
+      </div>
+      <div class="card">
+        <div class="card-title">⚡ Quick Actions</div>
+        <div class="actions">
+          <button onclick="runTask('help')">❓ Help</button>
+          <button onclick="runTask('list tools')">🔧 Tools</button>
+          <button onclick="openChat()">💬 Chat</button>
+          <button onclick="refreshStatus()">🔄 Refresh</button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">📡 Connected Services</div>
+      <div class="row" id="servicesGrid">
+        <div class="stat"><div class="label">Ollama</div><div class="value" id="svc-ollama">⏳</div></div>
+        <div class="stat"><div class="label">Python</div><div class="value" id="svc-python">⏳</div></div>
+        <div class="stat"><div class="label">Network</div><div class="value" id="svc-network">⏳</div></div>
+        <div class="stat"><div class="label">Agent</div><div class="value" id="svc-agent">⏳</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">📋 آخر التغريدات</div>
+      <div id="latestLog">ما في نشاط</div>
+    </div>
+  </div>
+
+  <!-- ⚙️ Config -->
+  <div id="tab-config" class="tab-content">
+    <div class="card">
+      <div class="card-title">⚙️ الإعدادات الحالية</div>
+      <table id="configTable">
+        <tr><td>Loading...</td><td></td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-title">📁 الملفات</div>
+      <table>
+        <tr><td>Config</td><td id="cfg-path">~/hayula-agents/config.yaml</td></tr>
+        <tr><td>Output</td><td>~/hayula-output</td></tr>
+        <tr><td>Run script</td><td>~/hayula-agents/run.sh</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- 💻 Terminal -->
+  <div id="tab-terminal" class="tab-content">
+    <div class="card">
+      <div class="card-title">💻 تشغيل أمر</div>
+      <div style="display:flex;gap:8px;margin-bottom:12px">
+        <input id="cmdInput" placeholder="hayula مهمتك هنا" style="flex:1;padding:10px 14px;background:#0d0d14;border:1px solid #1a1a2e;border-radius:8px;color:#e4e4ed;font-family:'Cairo',sans-serif;font-size:0.9rem;outline:none">
+        <button onclick="sendCommand()" style="padding:8px 20px;background:#64FFDA;border:none;border-radius:8px;color:#0a0a0f;font-weight:700;cursor:pointer;font-family:'Cairo',sans-serif">شغّل</button>
+      </div>
+      <div id="logArea">📝 اكتب أمر وشغّل...</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══ Tab Switching ═══
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'))
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'))
+  document.getElementById('tab-' + name).classList.add('active')
+  btn.classList.add('active')
+}
+
+// ═══ Status Refresh ═══
+async function refreshStatus() {
+  // Check services
+  const checks = {
+    'svc-ollama': async () => {
+      try { const r = await fetch('http://localhost:11434/api/tags', {signal: AbortSignal.timeout(2000)}); return r.ok ? '🟢 Online' : '🔴 Error' }
+      catch { return '🔴 Offline' }
+    },
+    'svc-python': async () => '🟢 ' + (navigator.userAgent.match(/Python/) ? 'Embedded' : 'Available'),
+    'svc-network': async () => navigator.onLine ? '🟢 Online' : '🔴 Offline',
+    'svc-agent': async () => {
+      // Check if config exists
+      try {
+        const r = await fetch('/config.yaml', {signal: AbortSignal.timeout(1000)})
+        return r.ok ? '🟢 Configured' : '🟡 No config'
+      } catch { return '🟢 Ready' }
+    }
+  }
+  
+  for (const [id, check] of Object.entries(checks)) {
+    const el = document.getElementById(id)
+    const result = await check()
+    el.textContent = result
+    el.className = 'value ' + (result.includes('🟢') ? 'green' : result.includes('🟡') ? 'yellow' : 'red')
+  }
+}
+
+// ═══ Load Config ═══
+async function loadConfig() {
+  try {
+    // Read config via local API endpoint
+    const resp = await fetch('/api/config')
+    if (resp.ok) {
+      const cfg = await resp.json()
+      const table = document.getElementById('configTable')
+      table.innerHTML = Object.entries(cfg).map(([k,v]) => 
+        `<tr><td>${k}</td><td>${typeof v === 'object' ? JSON.stringify(v) : v}</td></tr>`
+      ).join('')
+    }
+  } catch(e) {
+    // Try reading config.yaml directly
+    const table = document.getElementById('configTable')
+    table.innerHTML = `<tr><td>Config Path</td><td>~/hayula-agents/config.yaml</td></tr>`
+  }
+}
+
+// ═══ Run Task ═══
+function runTask(task) {
+  const log = document.getElementById('latestLog')
+  log.textContent = `🏃 تشغيل: hayula "${task}"...`
+  // In real mode this would call the agent API
+}
+
+function openChat() {
+  alert('💬 افتح terminal واكتب:\n\nhayula --interactive')
+}
+
+// ═══ Terminal ═══
+function sendCommand() {
+  const input = document.getElementById('cmdInput')
+  const log = document.getElementById('logArea')
+  const cmd = input.value.trim()
+  if (!cmd) return
+  log.textContent += `\n$ ${cmd}\n🏃 جاري التشغيل...\n`
+  input.value = ''
+  // In real mode this would execute via API
+}
+
+// ═══ Init ═══
+document.addEventListener('DOMContentLoaded', () => {
+  refreshStatus()
+  loadConfig()
+  setInterval(refreshStatus, 10000)
+})
+</script>
+</body>
+</html>
