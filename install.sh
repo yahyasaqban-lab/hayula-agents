@@ -64,7 +64,7 @@ echo -e "  ${GREEN}✓${NC} المجلد: ${INSTALL_DIR}"
 echo ""
 echo "  📥 تحميل الملفات..."
 BASE_URL="https://git.hayula.xyz/y7/hayula-agents/raw/branch/main"
-FILES="hayula_agents.py setup_wizard.py setup.html dashboard.html"
+FILES="hayula_agents.py setup_wizard.py setup.html dashboard.html index.html"
 for file in $FILES; do
     if curl -sfL --max-time 15 "$BASE_URL/$file" -o "$file" 2>/dev/null; then
         echo -e "  ${GREEN}✓${NC} ${file}"
