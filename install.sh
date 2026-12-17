@@ -73,7 +73,7 @@ fi
 # --- 3. Source: this clone, or a verified release archive / المصدر ---
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd || echo "")"
 TMP=""
-cleanup() { [ -n "$TMP" ] && rm -rf "$TMP"; }
+cleanup() { if [ -n "$TMP" ]; then rm -rf "$TMP"; fi; }
 trap cleanup EXIT
 
 if [ -n "$SCRIPT_DIR" ] && [ -f "$SCRIPT_DIR/pyproject.toml" ] && grep -q 'name = "hayula-agents"' "$SCRIPT_DIR/pyproject.toml"; then
@@ -107,7 +107,7 @@ mkdir -p "$INSTALL_DIR"
 "$PYTHON" -m venv "$INSTALL_DIR/venv"
 "$INSTALL_DIR/venv/bin/python" -m pip install --upgrade pip -q
 SPEC="$SRC"
-[ -n "$EXTRAS" ] && SPEC="$SRC[$EXTRAS]"
+if [ -n "$EXTRAS" ]; then SPEC="${SRC}[${EXTRAS}]"; fi
 "$INSTALL_DIR/venv/bin/python" -m pip install -q --upgrade "$SPEC"
 ok "Package installed / تم تثبيت الحزمة"
 
@@ -117,7 +117,7 @@ fi
 
 # Files from versions before 3.0 are no longer used
 for old in run.sh hayula_agents.py setup_wizard.py dashboard_server.py dashboard.html index.html setup.html; do
-  [ -f "$INSTALL_DIR/$old" ] && rm -f "$INSTALL_DIR/$old"
+  if [ -f "$INSTALL_DIR/$old" ]; then rm -f "$INSTALL_DIR/$old"; fi
 done
 
 # --- 5. `hayula` command on PATH ---
@@ -129,6 +129,8 @@ case ":$PATH:" in
     for rc in "$HOME/.zshrc" "$HOME/.bashrc"; do
       if [ -f "$rc" ] || { [ "$rc" = "$HOME/.zshrc" ] && [ "$OS" = "macos" ]; }; then
         if ! grep -qs 'hayula-agents PATH' "$rc"; then
+          # $HOME must stay literal in the rc file
+          # shellcheck disable=SC2016
           printf '\n# hayula-agents PATH\nexport PATH="$HOME/.local/bin:$PATH"\n' >> "$rc"
           ok "Added ~/.local/bin to PATH in $rc"
         fi

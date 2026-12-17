@@ -213,7 +213,7 @@ def write_file(ctx: ToolContext, args: dict) -> ToolResult:
     p = ctx.workspace.resolve(args["path"])
     p.parent.mkdir(parents=True, exist_ok=True)
     mode = "a" if args.get("append") else "w"
-    with open(p, mode, encoding="utf-8") as f:
+    with open(p, mode, encoding="utf-8", newline="") as f:  # write exactly what was sent (no CRLF on Windows)
         f.write(str(args["content"]))
     return ToolResult(True, f"Wrote {len(str(args['content']))} characters to {ctx.workspace.display(p)}")
 
