@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hayula-agents"
+dynamic = ["version"]
+description = "Autonomous, Arabic-first AI agent framework: tools, sub-agents, memory, MCP and a local dashboard."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Yahya Saqban" }]
+dependencies = [
+  "openai>=1.40",
+  "anthropic>=0.40",
+  "pyyaml>=6",
+  "requests>=2.31",
+]
+
+[project.optional-dependencies]
+browser = ["playwright>=1.40"]
+mcp = ["mcp>=2.0"]
+keyring = ["keyring>=24"]
+all = ["playwright>=1.40", "mcp>=2.0", "keyring>=24"]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.scripts]
+hayula = "hayula.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["hayula*"]
+
+[tool.setuptools.dynamic]
+version = { attr = "hayula.__version__" }
+
+[tool.setuptools.package-data]
+"hayula.dashboard.static" = ["*.html", "*.js", "*.css"]
+
+[tool.ruff]
+line-length = 130
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "I"]
+ignore = ["E501", "B008"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

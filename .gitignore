@@ -27,3 +27,7 @@ Thumbs.db
 secrets/
 credentials/
 
+
+# Local secrets / state
+secrets.env
+.hayula_tmp/
