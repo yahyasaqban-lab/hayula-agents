@@ -1,12 +1,6 @@
-# Hayula Agents — Example: Research & Report
-# 
-# Run: python hayula_agents.py "Research the top 3 crypto trends in 2026 and create a markdown report"
-# 
-# The agent will:
-# 1. Search the web for crypto trends
-# 2. Browse relevant articles
-# 3. Write a report to workspace/crypto-trends-2026.md
-# 4. Return the result
-
-echo "🐉 Example: Research Crypto Trends"
-echo "Run: python hayula_agents.py 'Research the top 3 crypto trends in 2026 and create a markdown report in workspace/'"
+#!/usr/bin/env bash
+# Hayula Agents — example: research report, using plan mode (parallel sub-agents)
+# Output: crypto-trends.md in the workspace (~/hayula-output).
+set -euo pipefail
+hayula --plan "Research the top 3 crypto trends this year. For each, find recent sources. \
+Write a markdown report with citations to crypto-trends.md." "$@"
