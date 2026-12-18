@@ -1,12 +1,7 @@
-# Hayula Agents — Example: Code Generation
-#
-# Run: python hayula_agents.py "Create a bitcoin price tracker that fetches from CoinGecko API and saves to a CSV file"
-#
-# The agent will:
-# 1. Research CoinGecko API
-# 2. Write the Python script
-# 3. Test it
-# 4. Show the result
-
-echo "🐉 Example: Code Generation"
-echo "Run: python hayula_agents.py 'Create a bitcoin price tracker in Python that fetches from CoinGecko API and saves price data every minute to workspace/btc_prices.csv'"
+#!/usr/bin/env bash
+# Hayula Agents — example: code generation
+# The agent researches the CoinGecko API, writes a script, runs it to test it,
+# and leaves btc_tracker.py and btc_prices.csv in the workspace (~/hayula-output).
+set -euo pipefail
+hayula "Write btc_tracker.py: a Python script that fetches the Bitcoin price from the CoinGecko API \
+and appends it with a timestamp to btc_prices.csv. Run it once to check that it works." "$@"

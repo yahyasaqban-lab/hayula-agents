@@ -1,0 +1,506 @@
+"""Tools the agent can call, described with JSON Schema for native tool calling."""
+
+from __future__ import annotations
+
+import html
+import json
+import os
+import platform
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.parse
+from dataclasses import dataclass, field
+from html.parser import HTMLParser
+from pathlib import Path
+from typing import Any, Callable
+
+import requests
+
+from hayula.safety import Approver, assess_command, assess_python
+
+IS_WINDOWS = platform.system() == "Windows"
+USER_AGENT = "Mozilla/5.0 (compatible; HayulaAgents/3.0)"
+
+
+@dataclass
+class ToolResult:
+    ok: bool
+    output: str
+
+
+@dataclass
+class Tool:
+    name: str
+    description: str
+    parameters: dict
+    handler: Callable[[dict], ToolResult | str]
+    group: str
+
+    def run(self, args: dict) -> ToolResult:
+        try:
+            out = self.handler(args)
+        except PermissionError as e:
+            return ToolResult(False, f"Permission denied: {e}")
+        except (KeyError, TypeError, ValueError) as e:
+            return ToolResult(False, f"Invalid arguments for {self.name}: {e}")
+        except Exception as e:  # tools must never crash the loop
+            return ToolResult(False, f"{type(e).__name__}: {e}")
+        return out if isinstance(out, ToolResult) else ToolResult(True, str(out))
+
+
+def _schema(props: dict, required: list[str]) -> dict:
+    return {"type": "object", "properties": props, "required": required, "additionalProperties": False}
+
+
+def _clip(text: str, limit: int) -> str:
+    if len(text) <= limit:
+        return text
+    return text[:limit] + f"\n… [truncated {len(text) - limit} characters]"
+
+
+# ---------------------------------------------------------------------------
+# Workspace
+# ---------------------------------------------------------------------------
+
+
+class Workspace:
+    def __init__(self, root: Path, allow_outside: bool = False):
+        self.root = Path(root).expanduser()
+        self.root.mkdir(parents=True, exist_ok=True)
+        self.root = self.root.resolve()
+        self.allow_outside = allow_outside
+
+    def resolve(self, path: str) -> Path:
+        p = Path(str(path)).expanduser()
+        if not p.is_absolute():
+            p = self.root / p
+        p = p.resolve()
+        if not self.allow_outside and p != self.root and self.root not in p.parents:
+            raise PermissionError(f"{path} is outside the workspace ({self.root})")
+        return p
+
+    def display(self, p: Path) -> str:
+        try:
+            return str(p.relative_to(self.root)) or "."
+        except ValueError:
+            return str(p)
+
+
+# ---------------------------------------------------------------------------
+# Context shared by all tools in one agent
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class ToolContext:
+    config: dict
+    workspace: Workspace
+    approver: Approver
+    memory: Any = None  # MemoryStore | None
+    spawn: Callable[[list[dict]], list[dict]] | None = None
+    mcp: Any = None  # MCPManager | None
+    depth: int = 0
+    extra: dict = field(default_factory=dict)
+
+    @property
+    def sandbox(self) -> dict:
+        return self.config.get("sandbox", {})
+
+
+# ---------------------------------------------------------------------------
+# Process execution (host or Docker sandbox)
+# ---------------------------------------------------------------------------
+
+
+def _docker_cmd(ctx: ToolContext, inner: list[str]) -> list[str]:
+    docker = shutil.which("docker")
+    if not docker:
+        raise RuntimeError("sandbox.enabled is true but `docker` was not found on PATH")
+    sb = ctx.sandbox
+    return [
+        docker, "run", "--rm", "-i",
+        "-v", f"{ctx.workspace.root}:/workspace", "-w", "/workspace",
+        "--memory", str(sb.get("memory_limit", "2g")),
+        "--network", str(sb.get("network", "bridge")),
+        "--security-opt", "no-new-privileges",
+        str(sb.get("image", "python:3.12-slim")),
+        *inner,
+    ]
+
+
+def _run_process(argv: list[str], ctx: ToolContext, timeout: int) -> ToolResult:
+    try:
+        r = subprocess.run(
+            argv, capture_output=True, text=True, encoding="utf-8", errors="replace",
+            timeout=timeout, cwd=ctx.workspace.root, stdin=subprocess.DEVNULL,
+        )
+    except subprocess.TimeoutExpired:
+        return ToolResult(False, f"Timed out after {timeout}s")
+    except FileNotFoundError as e:
+        return ToolResult(False, f"Could not start process: {e}")
+    out = _clip(r.stdout or "", 8000)
+    if r.stderr:
+        out += "\n[stderr]\n" + _clip(r.stderr, 3000)
+    out = out.strip() or "(no output)"
+    return ToolResult(r.returncode == 0, f"exit code {r.returncode}\n{out}")
+
+
+def _shell_argv(command: str) -> list[str]:
+    if IS_WINDOWS:
+        return ["powershell", "-NoProfile", "-NonInteractive", "-Command", command]
+    return [shutil.which("bash") or "/bin/sh", "-c", command]
+
+
+def run_command(ctx: ToolContext, args: dict) -> ToolResult:
+    command = str(args["command"])
+    timeout = max(1, min(int(args.get("timeout") or 120), 900))
+    sandboxed = bool(ctx.sandbox.get("enabled"))
+    reasons = [] if sandboxed and ctx.approver.policy == "ask" else assess_command(command)
+    ok, note = ctx.approver.check("run a shell command", command, reasons)
+    if not ok:
+        return ToolResult(False, f"Not run. {note}")
+    argv = _docker_cmd(ctx, ["sh", "-c", command]) if sandboxed else _shell_argv(command)
+    return _run_process(argv, ctx, timeout)
+
+
+def run_python(ctx: ToolContext, args: dict) -> ToolResult:
+    code = str(args["code"])
+    timeout = max(1, min(int(args.get("timeout") or 60), 900))
+    sandboxed = bool(ctx.sandbox.get("enabled"))
+    reasons = [] if sandboxed and ctx.approver.policy == "ask" else assess_python(code)
+    ok, note = ctx.approver.check("run Python code", code, reasons)
+    if not ok:
+        return ToolResult(False, f"Not run. {note}")
+    tmp_dir = ctx.workspace.root / ".hayula_tmp"
+    tmp_dir.mkdir(exist_ok=True)
+    fd, tmp = tempfile.mkstemp(suffix=".py", dir=tmp_dir)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(code)
+        if sandboxed:
+            rel = Path(tmp).relative_to(ctx.workspace.root).as_posix()
+            argv = _docker_cmd(ctx, ["python", f"/workspace/{rel}"])
+        else:
+            argv = [sys.executable, tmp]
+        return _run_process(argv, ctx, timeout)
+    finally:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+
+
+# ---------------------------------------------------------------------------
+# Filesystem
+# ---------------------------------------------------------------------------
+
+
+def read_file(ctx: ToolContext, args: dict) -> ToolResult:
+    p = ctx.workspace.resolve(args["path"])
+    if not p.is_file():
+        return ToolResult(False, f"File not found: {args['path']}")
+    data = p.read_bytes()
+    if b"\x00" in data[:4096]:
+        return ToolResult(False, f"{args['path']} looks like a binary file ({len(data)} bytes)")
+    text = data.decode("utf-8", errors="replace")
+    return ToolResult(True, _clip(text, int(args.get("max_chars") or 20000)))
+
+
+def write_file(ctx: ToolContext, args: dict) -> ToolResult:
+    p = ctx.workspace.resolve(args["path"])
+    p.parent.mkdir(parents=True, exist_ok=True)
+    mode = "a" if args.get("append") else "w"
+    with open(p, mode, encoding="utf-8", newline="") as f:  # write exactly what was sent (no CRLF on Windows)
+        f.write(str(args["content"]))
+    return ToolResult(True, f"Wrote {len(str(args['content']))} characters to {ctx.workspace.display(p)}")
+
+
+def list_dir(ctx: ToolContext, args: dict) -> ToolResult:
+    p = ctx.workspace.resolve(args.get("path") or ".")
+    if not p.is_dir():
+        return ToolResult(False, f"Not a directory: {args.get('path')}")
+    lines = []
+    for item in sorted(p.iterdir(), key=lambda x: (not x.is_dir(), x.name.lower()))[:500]:
+        if item.name == ".hayula_tmp":
+            continue
+        lines.append(f"{item.name}/" if item.is_dir() else f"{item.name}  ({item.stat().st_size} bytes)")
+    return ToolResult(True, "\n".join(lines) or "(empty directory)")
+
+
+# ---------------------------------------------------------------------------
+# Web
+# ---------------------------------------------------------------------------
+
+
+class _TextExtractor(HTMLParser):
+    SKIP = {"script", "style", "noscript", "svg", "head", "template"}
+    BLOCK = {"p", "div", "br", "li", "tr", "h1", "h2", "h3", "h4", "h5", "h6", "section", "article", "pre"}
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.parts: list[str] = []
+        self._skip = 0
+        self.title = ""
+        self._in_title = False
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "title":
+            self._in_title = True
+        if tag in self.SKIP:
+            self._skip += 1
+        elif tag in self.BLOCK:
+            self.parts.append("\n")
+
+    def handle_endtag(self, tag):
+        if tag == "title":
+            self._in_title = False
+        if tag in self.SKIP and self._skip:
+            self._skip -= 1
+
+    def handle_data(self, data):
+        if self._in_title:
+            self.title += data
+        if not self._skip:
+            self.parts.append(data)
+
+    def text(self) -> str:
+        raw = "".join(self.parts)
+        lines = [" ".join(line.split()) for line in raw.splitlines()]
+        return "\n".join(line for line in lines if line)
+
+
+def html_to_text(markup: str) -> tuple[str, str]:
+    p = _TextExtractor()
+    p.feed(markup)
+    return p.title.strip(), p.text()
+
+
+def _ddg_url(href: str) -> str:
+    href = html.unescape(href)
+    if href.startswith("//"):
+        href = "https:" + href
+    parsed = urllib.parse.urlparse(href)
+    if "duckduckgo.com" in parsed.netloc and parsed.path.startswith("/l/"):
+        target = urllib.parse.parse_qs(parsed.query).get("uddg")
+        if target:
+            return target[0]
+    return href
+
+
+class _DDGParser(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.results: list[dict] = []
+        self._field: str | None = None
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        cls = a.get("class") or ""
+        if tag == "a" and "result__a" in cls:
+            self.results.append({"title": "", "url": _ddg_url(a.get("href", "")), "snippet": ""})
+            self._field = "title"
+        elif "result__snippet" in cls and self.results:
+            self._field = "snippet"
+
+    def handle_endtag(self, tag):
+        if tag in ("a", "td", "div"):
+            self._field = None
+
+    def handle_data(self, data):
+        if self._field and self.results:
+            self.results[-1][self._field] += data
+
+
+def web_search(ctx: ToolContext, args: dict) -> ToolResult:
+    query = str(args["query"])
+    scfg = ctx.config.get("tools", {}).get("search", {})
+    n = max(1, min(int(args.get("max_results") or scfg.get("max_results") or 5), 20))
+    brave_key = os.environ.get("BRAVE_API_KEY")
+    if scfg.get("provider") == "brave" and brave_key:
+        r = requests.get(
+            "https://api.search.brave.com/res/v1/web/search",
+            params={"q": query, "count": n},
+            headers={"X-Subscription-Token": brave_key, "Accept": "application/json"},
+            timeout=20,
+        )
+        r.raise_for_status()
+        results = [
+            {"title": w.get("title", ""), "url": w.get("url", ""), "snippet": html_to_text(w.get("description", ""))[1]}
+            for w in r.json().get("web", {}).get("results", [])[:n]
+        ]
+    else:
+        r = requests.post(
+            "https://html.duckduckgo.com/html/", data={"q": query},
+            headers={"User-Agent": USER_AGENT}, timeout=20,
+        )
+        r.raise_for_status()
+        parser = _DDGParser()
+        parser.feed(r.text)
+        results = [
+            {k: " ".join(v.split()) for k, v in res.items()} for res in parser.results if res["url"]
+        ][:n]
+    if not results:
+        return ToolResult(False, f"No results for {query!r} (the search provider may be rate-limiting).")
+    return ToolResult(True, json.dumps(results, ensure_ascii=False, indent=1))
+
+
+def _playwright_available() -> bool:
+    try:
+        import playwright.sync_api  # noqa: F401
+
+        return True
+    except ImportError:
+        return False
+
+
+def browse(ctx: ToolContext, args: dict) -> ToolResult:
+    url = str(args["url"]).strip()
+    if urllib.parse.urlparse(url).scheme not in ("http", "https"):
+        return ToolResult(False, "Only http and https URLs can be browsed.")
+    limit = int(args.get("max_chars") or 15000)
+    engine = ctx.config.get("tools", {}).get("browser", {}).get("engine", "auto")
+    use_pw = engine == "playwright" or (engine == "auto" and _playwright_available())
+    if use_pw:
+        from playwright.sync_api import sync_playwright
+
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(headless=True)
+            try:
+                page = browser.new_page(user_agent=USER_AGENT)
+                page.goto(url, wait_until="domcontentloaded", timeout=30000)
+                page.wait_for_timeout(1000)
+                title, text = page.title(), page.inner_text("body")
+            finally:
+                browser.close()
+    else:
+        r = requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=30)
+        if r.status_code >= 400:
+            return ToolResult(False, f"HTTP {r.status_code} for {url}")
+        ctype = r.headers.get("content-type", "")
+        if "html" in ctype or not ctype:
+            title, text = html_to_text(r.text)
+        elif ctype.startswith("text/") or "json" in ctype or "xml" in ctype:
+            title, text = "", r.text
+        else:
+            return ToolResult(False, f"{url} is {ctype}, not a web page")
+    return ToolResult(True, _clip(f"# {title}\n{url}\n\n{text}" if title else f"{url}\n\n{text}", limit))
+
+
+# ---------------------------------------------------------------------------
+# Sub-agents and memory
+# ---------------------------------------------------------------------------
+
+
+def spawn_agents(ctx: ToolContext, args: dict) -> ToolResult:
+    tasks = args["tasks"]
+    if not isinstance(tasks, list) or not tasks:
+        raise ValueError("tasks must be a non-empty list")
+    if ctx.spawn is None:
+        return ToolResult(False, "Sub-agents are not available here.")
+    tasks = [{"id": str(t.get("id") or f"task_{i + 1}"), "task": str(t["task"])} for i, t in enumerate(tasks[:8])]
+    results = ctx.spawn(tasks)
+    ok = all(r.get("status") == "completed" for r in results)
+    return ToolResult(ok, json.dumps(results, ensure_ascii=False, indent=1))
+
+
+def remember(ctx: ToolContext, args: dict) -> ToolResult:
+    mid = ctx.memory.add(str(args["text"]), [str(t) for t in args.get("tags") or []])
+    return ToolResult(True, f"Saved memory #{mid}")
+
+
+def recall(ctx: ToolContext, args: dict) -> ToolResult:
+    rows = ctx.memory.search(str(args.get("query") or ""), int(args.get("limit") or 5))
+    if not rows:
+        return ToolResult(True, "No matching memories.")
+    return ToolResult(True, "\n".join(f"#{r['id']} ({r['created']}): {r['text']}" for r in rows))
+
+
+# ---------------------------------------------------------------------------
+# Registry
+# ---------------------------------------------------------------------------
+
+
+def build_tools(ctx: ToolContext) -> list[Tool]:
+    enabled = set(ctx.config.get("tools", {}).get("enabled") or [])
+    if ctx.depth > 0:
+        enabled.discard("agents")  # no recursive fan-out
+    if ctx.memory is None:
+        enabled.discard("memory")
+    if ctx.spawn is None:
+        enabled.discard("agents")
+
+    def bind(fn):
+        return lambda args: fn(ctx, args)
+
+    shell_name = "PowerShell" if IS_WINDOWS and not ctx.sandbox.get("enabled") else "sh/bash"
+    where = "inside a Docker sandbox" if ctx.sandbox.get("enabled") else "on the user's machine"
+    specs = [
+        Tool("web_search", "Search the web. Returns a JSON list of {title, url, snippet}.",
+             _schema({"query": {"type": "string"},
+                      "max_results": {"type": "integer", "description": "1-20, default 5"}}, ["query"]),
+             bind(web_search), "search"),
+        Tool("browse", "Fetch a web page and return its readable text.",
+             _schema({"url": {"type": "string", "description": "http(s) URL"},
+                      "max_chars": {"type": "integer"}}, ["url"]),
+             bind(browse), "browser"),
+        Tool("run_command",
+             f"Run a {shell_name} command {where}, with the workspace as the working directory. "
+             "Returns the exit code and output. Risky commands may need the user's approval.",
+             _schema({"command": {"type": "string"},
+                      "timeout": {"type": "integer", "description": "seconds, default 120"}}, ["command"]),
+             bind(run_command), "terminal"),
+        Tool("read_file", "Read a text file. Relative paths are relative to the workspace.",
+             _schema({"path": {"type": "string"}, "max_chars": {"type": "integer"}}, ["path"]),
+             bind(read_file), "filesystem"),
+        Tool("write_file", "Write a text file (creates parent folders). Set append to add to the end.",
+             _schema({"path": {"type": "string"}, "content": {"type": "string"},
+                      "append": {"type": "boolean"}}, ["path", "content"]),
+             bind(write_file), "filesystem"),
+        Tool("list_dir", "List a directory in the workspace.",
+             _schema({"path": {"type": "string", "description": "default: workspace root"}}, []),
+             bind(list_dir), "filesystem"),
+        Tool("run_python", f"Run a Python script {where} and return its output. Print what you need to see.",
+             _schema({"code": {"type": "string"}, "timeout": {"type": "integer"}}, ["code"]),
+             bind(run_python), "code"),
+        Tool("spawn_agents",
+             "Run independent sub-tasks in parallel, each handled by its own sub-agent with the same tools. "
+             "Returns each sub-agent's final answer. Give every task full context; sub-agents cannot see this conversation.",
+             _schema({"tasks": {"type": "array", "items": _schema(
+                 {"id": {"type": "string"}, "task": {"type": "string"}}, ["id", "task"])}}, ["tasks"]),
+             bind(spawn_agents), "agents"),
+        Tool("remember", "Save a durable fact to long-term memory for future runs.",
+             _schema({"text": {"type": "string"}, "tags": {"type": "array", "items": {"type": "string"}}}, ["text"]),
+             bind(remember), "memory"),
+        Tool("recall", "Search long-term memory.",
+             _schema({"query": {"type": "string"}, "limit": {"type": "integer"}}, ["query"]),
+             bind(recall), "memory"),
+    ]
+    tools = [t for t in specs if t.group in enabled]
+    if ctx.mcp is not None:
+        tools.extend(ctx.mcp.tools(ctx.approver))
+    return tools
+
+
+def run_tool_calls(tools: dict[str, Tool], calls: list, parallel: bool = True) -> list[tuple[Any, ToolResult, float]]:
+    """Run tool calls, in parallel when there are several. Keeps the original order."""
+
+    def one(call):
+        start = time.monotonic()
+        tool = tools.get(call.name)
+        if tool is None:
+            res = ToolResult(False, f"Unknown tool {call.name!r}. Available: {', '.join(sorted(tools))}")
+        elif "_invalid_json" in call.arguments:
+            res = ToolResult(False, f"Arguments were not valid JSON: {call.arguments['_invalid_json'][:300]}")
+        else:
+            res = tool.run(call.arguments)
+        return call, res, time.monotonic() - start
+
+    if not parallel or len(calls) < 2:
+        return [one(c) for c in calls]
+    from concurrent.futures import ThreadPoolExecutor
+
+    with ThreadPoolExecutor(max_workers=min(len(calls), 8)) as ex:
+        return list(ex.map(one, calls))

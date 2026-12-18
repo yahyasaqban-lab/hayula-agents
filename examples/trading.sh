@@ -1,12 +1,9 @@
-# Hayula Agents — Example: Trading Analysis
-#
-# Run: python hayula_agents.py "Analyze the current BTC/USD market conditions using technical indicators. Check price, RSI, and volume."
-#
-# The agent will:
-# 1. Fetch BTC price from exchange API
-# 2. Calculate RSI and other indicators
-# 3. Analyze market conditions
-# 4. Create a report
-
-echo "🐉 Example: Trading Analysis"
-echo "Run: python hayula_agents.py 'Analyze BTC/USD market conditions. Fetch price, calculate RSI, MACD, and volume. Write analysis to workspace/trading-analysis.md'"
+#!/usr/bin/env bash
+# Hayula Agents — example: market analysis (Arabic reply)
+# The agent fetches BTC/USD data, computes RSI, MACD and volume with Python,
+# and writes the analysis to trading-analysis.md in the workspace (~/hayula-output).
+# Not financial advice.
+set -euo pipefail
+hayula --lang ar "Fetch the last 90 days of BTC/USD daily prices from a public API, \
+calculate RSI(14), MACD(12,26,9) and volume trends with Python, and write a short analysis \
+to trading-analysis.md." "$@"

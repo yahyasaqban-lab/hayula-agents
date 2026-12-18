@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hayula Agents</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<div class="container">
+  <header class="header">
+    <h1>🐉 Hayula Agents</h1>
+    <div class="header-right">
+      <span id="statusBadge" class="badge">…</span>
+      <button id="langToggle" class="ghost" type="button">EN</button>
+    </div>
+  </header>
+
+  <div id="authError" class="card error hidden" data-i18n="auth_error"></div>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="run" data-i18n="tab_run"></button>
+    <button class="tab" data-tab="history" data-i18n="tab_history"></button>
+    <button class="tab" data-tab="memory" data-i18n="tab_memory"></button>
+    <button class="tab" data-tab="settings" data-i18n="tab_settings"></button>
+  </nav>
+
+  <section id="tab-run" class="tab-content active">
+    <div class="card">
+      <label class="card-title" for="taskInput" data-i18n="new_task"></label>
+      <textarea id="taskInput" rows="3" data-i18n-placeholder="task_placeholder"></textarea>
+      <div class="row-inline">
+        <label class="check"><input type="checkbox" id="planMode"> <span data-i18n="plan_mode"></span></label>
+        <span class="spacer"></span>
+        <button id="cancelBtn" class="ghost hidden" type="button" data-i18n="cancel"></button>
+        <button id="runBtn" class="primary" type="button" data-i18n="run"></button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title"><span data-i18n="live_log"></span> <span id="runStatus" class="muted"></span></div>
+      <div id="eventLog" class="log"><p class="muted" data-i18n="no_run"></p></div>
+    </div>
+  </section>
+
+  <section id="tab-history" class="tab-content">
+    <div class="card">
+      <div class="card-title"><span data-i18n="tab_history"></span>
+        <button id="refreshRuns" class="ghost small" type="button" data-i18n="refresh"></button></div>
+      <ul id="runList" class="list"></ul>
+    </div>
+    <div class="card">
+      <div class="card-title" id="historyTitle"></div>
+      <div id="historyLog" class="log"></div>
+    </div>
+  </section>
+
+  <section id="tab-memory" class="tab-content">
+    <div class="card">
+      <div class="row-inline">
+        <input id="memoryQuery" type="search" data-i18n-placeholder="memory_search">
+        <button id="memorySearch" class="primary" type="button" data-i18n="search"></button>
+      </div>
+      <ul id="memoryList" class="list"></ul>
+    </div>
+  </section>
+
+  <section id="tab-settings" class="tab-content">
+    <div class="card">
+      <div class="card-title" data-i18n="model_settings"></div>
+      <div class="grid">
+        <label><span data-i18n="provider"></span><select id="setProvider"></select></label>
+        <label><span data-i18n="model"></span><input id="setModel" type="text"></label>
+        <label><span data-i18n="api_key"></span><input id="setKey" type="password" autocomplete="off" data-i18n-placeholder="api_key_hint"></label>
+        <label><span data-i18n="reply_language"></span>
+          <select id="setLanguage">
+            <option value="auto" data-i18n="lang_auto"></option>
+            <option value="ar">العربية</option>
+            <option value="en">English</option>
+          </select></label>
+        <label><span data-i18n="approval"></span>
+          <select id="setApproval">
+            <option value="ask" data-i18n="approval_ask"></option>
+            <option value="always" data-i18n="approval_always"></option>
+            <option value="never" data-i18n="approval_never"></option>
+          </select></label>
+      </div>
+      <div class="row-inline">
+        <span id="keyState" class="muted"></span>
+        <span class="spacer"></span>
+        <button id="saveSettings" class="primary" type="button" data-i18n="save"></button>
+      </div>
+      <p id="settingsMsg" class="muted"></p>
+    </div>
+    <div class="card">
+      <div class="card-title" data-i18n="system"></div>
+      <table class="kv" id="statusTable"></table>
+      <p class="muted" data-i18n="update_hint"></p>
+      <code class="block">hayula update --ref vX.Y.Z --sha256 &lt;checksum&gt;</code>
+    </div>
+  </section>
+</div>
+</body>
+</html>

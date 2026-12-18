@@ -1,10 +1,28 @@
 #!/usr/bin/env bash
-# 🐉 Hayula Agents — One-Command Installer
-# يدعم Linux + macOS + WSL
-# لا يحتاج Git, Brew, Snap, أو أي حزمة مسبقة
+# 🐉 Hayula Agents — installer for macOS, Linux and WSL
+# مثبّت Hayula Agents — يدعم macOS و Linux و WSL
+#
+# From a clone:      bash install.sh
+# Without a clone:   download this file, then:  HAYULA_SHA256=<checksum> bash install.sh
+#
+# Options (environment variables):
+#   HAYULA_REF       release tag to install (default: v3.0.0)
+#   HAYULA_SHA256    expected SHA-256 of the release archive (strongly recommended)
+#   HAYULA_EXTRAS    optional extras, e.g. "mcp,browser,keyring"
+#   HAYULA_HOME      install folder (default: ~/hayula-agents)
+#   HAYULA_REPO_URL  repository (default: https://git.hayula.xyz/y7/hayula-agents)
 
-set -e
+set -euo pipefail
+
 RED='\033[0;31m'; GREEN='\033[0;32m'; CYAN='\033[0;36m'; YELLOW='\033[1;33m'; NC='\033[0m'
+ok()   { echo -e "  ${GREEN}✓${NC} $*"; }
+warn() { echo -e "  ${YELLOW}⚠${NC} $*"; }
+die()  { echo -e "  ${RED}✗${NC} $*" >&2; exit 1; }
+
+HAYULA_REF="${HAYULA_REF:-v3.0.0}"
+HAYULA_REPO_URL="${HAYULA_REPO_URL:-https://git.hayula.xyz/y7/hayula-agents}"
+INSTALL_DIR="${HAYULA_HOME:-$HOME/hayula-agents}"
+EXTRAS="${HAYULA_EXTRAS:-}"
 
 echo -e "${CYAN}"
 echo "  ╔═══════════════════════════════════════╗"
@@ -12,127 +30,121 @@ echo "  ║    🐉 Hayula Agents — Installation    ║"
 echo "  ╚═══════════════════════════════════════╝"
 echo -e "${NC}"
 
-# === 1. نظام التشغيل ===
-OS="unknown"
+# --- 1. OS / النظام ---
 case "$(uname -s)" in
-    Darwin*)  OS="macos" ;;
-    Linux*)   OS="linux" ;;
-    MINGW*|MSYS*|CYGWIN*) OS="windows" ;;
+  Darwin*) OS="macos" ;;
+  Linux*)  OS="linux" ;;
+  *)       die "Unsupported system. On Windows use install.bat. | نظام غير مدعوم. على ويندوز استخدم install.bat" ;;
 esac
-echo -e "  ${GREEN}✓${NC} النظام: ${OS}"
+ok "OS / النظام: $OS"
 
-# === 2. Python ===
+# --- 2. Python 3.10+ ---
 PYTHON=""
-for cmd in python3.12 python3.11 python3; do
-    if command -v $cmd &>/dev/null; then
-        PYTHON=$cmd
-        break
-    fi
+for cmd in python3.13 python3.12 python3.11 python3.10 python3; do
+  if command -v "$cmd" >/dev/null 2>&1 && "$cmd" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)' 2>/dev/null; then
+    PYTHON="$cmd"; break
+  fi
 done
-
 if [ -z "$PYTHON" ]; then
-    echo -e "  ${YELLOW}⚠ Python غير موجود. جارٍ التثبيت...${NC}"
-    if [ "$OS" = "macos" ]; then
-        curl -sfL -o /tmp/python-installer.pkg "https://www.python.org/ftp/python/3.12.0/python-3.12.0-macos11.pkg"
-        sudo installer -pkg /tmp/python-installer.pkg -target /
-        PYTHON="python3"
-    elif [ "$OS" = "linux" ]; then
-        if command -v apt &>/dev/null; then
-            sudo apt update -qq && sudo apt install -y -qq python3 python3-venv python3-pip
-        elif command -v yum &>/dev/null; then
-            sudo yum install -y python3 python3-pip
-        elif command -v apk &>/dev/null; then
-            sudo apk add python3 py3-pip
-        else
-            echo -e "  ${RED}✗ ما عرفت مدير الحزم. ركب Python 3 يدوي.${NC}"
-            exit 1
-        fi
-        PYTHON="python3"
-    fi
+  if [ "$OS" = "linux" ] && command -v apt-get >/dev/null 2>&1; then
+    warn "Python 3.10+ not found; installing with apt (needs sudo) | تثبيت Python عبر apt"
+    sudo apt-get update -qq && sudo apt-get install -y -qq python3 python3-venv python3-pip
+    PYTHON="python3"
+  elif [ "$OS" = "linux" ] && command -v dnf >/dev/null 2>&1; then
+    sudo dnf install -y python3 python3-pip
+    PYTHON="python3"
+  else
+    die "Python 3.10+ is required. macOS: 'brew install python' or https://www.python.org/downloads/ | يلزم Python 3.10 أو أحدث"
+  fi
+fi
+ok "Python $("$PYTHON" -c 'import platform; print(platform.python_version())')"
+
+# python3-venv is a separate package on Debian/Ubuntu
+if ! "$PYTHON" -c "import ensurepip, venv" >/dev/null 2>&1; then
+  if command -v apt-get >/dev/null 2>&1; then
+    PYVER="$("$PYTHON" -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')"
+    warn "Installing python${PYVER}-venv (needs sudo)"
+    sudo apt-get install -y -qq "python${PYVER}-venv" || sudo apt-get install -y -qq python3-venv
+  else
+    die "Python's venv module is missing. Install it with your package manager."
+  fi
 fi
 
-PY_VER=$($PYTHON -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')
-echo -e "  ${GREEN}✓${NC} Python ${PY_VER}"
+# --- 3. Source: this clone, or a verified release archive / المصدر ---
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd || echo "")"
+TMP=""
+cleanup() { if [ -n "$TMP" ]; then rm -rf "$TMP"; fi; }
+trap cleanup EXIT
 
-# === 3. مجلد التثبيت ===
-INSTALL_DIR="$HOME/hayula-agents"
+if [ -n "$SCRIPT_DIR" ] && [ -f "$SCRIPT_DIR/pyproject.toml" ] && grep -q 'name = "hayula-agents"' "$SCRIPT_DIR/pyproject.toml"; then
+  SRC="$SCRIPT_DIR"
+  ok "Installing from this folder / التثبيت من هذا المجلد: $SRC"
+else
+  command -v curl >/dev/null 2>&1 || die "curl is required"
+  TMP="$(mktemp -d)"
+  URL="$HAYULA_REPO_URL/archive/$HAYULA_REF.tar.gz"
+  echo "  📥 $URL"
+  curl -fsSL --max-time 120 "$URL" -o "$TMP/src.tar.gz" || die "Download failed | فشل التحميل"
+  if command -v sha256sum >/dev/null 2>&1; then
+    GOT="$(sha256sum "$TMP/src.tar.gz" | awk '{print $1}')"
+  else
+    GOT="$(shasum -a 256 "$TMP/src.tar.gz" | awk '{print $1}')"
+  fi
+  if [ -n "${HAYULA_SHA256:-}" ]; then
+    [ "$GOT" = "$HAYULA_SHA256" ] || die "Checksum mismatch | الـ checksum غير مطابق\n    expected $HAYULA_SHA256\n    got      $GOT"
+    ok "Checksum verified / تم التحقق من الـ checksum"
+  else
+    warn "No HAYULA_SHA256 given; archive not verified (sha256: $GOT)"
+    warn "لم يتم التحقق من الملف. يُنصح بتمرير HAYULA_SHA256 من صفحة الإصدار."
+  fi
+  tar -xzf "$TMP/src.tar.gz" -C "$TMP"
+  SRC="$(find "$TMP" -mindepth 1 -maxdepth 1 -type d | head -n 1)"
+  [ -f "$SRC/pyproject.toml" ] || die "Unexpected archive layout"
+fi
+
+# --- 4. Virtual environment + package / البيئة والحزمة ---
 mkdir -p "$INSTALL_DIR"
-cd "$INSTALL_DIR"
-echo -e "  ${GREEN}✓${NC} المجلد: ${INSTALL_DIR}"
+"$PYTHON" -m venv "$INSTALL_DIR/venv"
+"$INSTALL_DIR/venv/bin/python" -m pip install --upgrade pip -q
+SPEC="$SRC"
+if [ -n "$EXTRAS" ]; then SPEC="${SRC}[${EXTRAS}]"; fi
+"$INSTALL_DIR/venv/bin/python" -m pip install -q --upgrade "$SPEC"
+ok "Package installed / تم تثبيت الحزمة"
 
-# === 4. تنزيل الملفات ===
-echo ""
-echo "  📥 تحميل الملفات..."
-BASE_URL="https://git.hayula.xyz/y7/hayula-agents/raw/branch/main"
-FILES="hayula_agents.py setup_wizard.py setup.html dashboard.html index.html dashboard_server.py"
-for file in $FILES; do
-    if curl -sfL --max-time 15 "$BASE_URL/$file" -o "$file" 2>/dev/null; then
-        echo -e "  ${GREEN}✓${NC} ${file}"
-    else
-        echo -e "  ${YELLOW}⚠ فشل تحميل ${file}${NC}"
-    fi
+if [[ ",$EXTRAS," == *",browser,"* ]]; then
+  "$INSTALL_DIR/venv/bin/python" -m playwright install chromium || warn "playwright browser install failed"
+fi
+
+# Files from versions before 3.0 are no longer used
+for old in run.sh hayula_agents.py setup_wizard.py dashboard_server.py dashboard.html index.html setup.html; do
+  if [ -f "$INSTALL_DIR/$old" ]; then rm -f "$INSTALL_DIR/$old"; fi
 done
 
-# === 5. التأكد من توفر venv ===
-echo ""
-echo "  🔧 تجهيز البيئة الافتراضية..."
-if ! $PYTHON -c "import ensurepip" &>/dev/null 2>&1; then
-    echo -e "  ${YELLOW}⚠ python3-venv غير مثبت. جارٍ التثبيت...${NC}"
-    if command -v apt &>/dev/null; then
-        sudo apt install -y -qq ${PYTHON}-venv 2>/dev/null || sudo apt install -y -qq python3-venv python3-pip
-    elif command -v yum &>/dev/null; then
-        sudo yum install -y python3-venv
-    fi
-fi
-$PYTHON -m venv venv
-source venv/bin/activate
-pip install --upgrade pip -q
-pip install pyyaml requests -q
-echo -e "  ${GREEN}✓${NC} الحزم الأساسية (في venv)"
-
-# === 6. اختصار التشغيل + Dashboard ===
-cat > "$INSTALL_DIR/run.sh" << 'SCRIPT'
-#!/usr/bin/env bash
-DIR="$(cd "$(dirname "$(readlink -f "$0" 2>/dev/null || echo "$0")")" && pwd)"
-cd "$DIR"
-source "$DIR/venv/bin/activate" 2>/dev/null
-if [ "$1" = "dashboard" ]; then
-    echo ""
-    echo "  🐉 Hayula Agent Dashboard"
-    echo "  ─────────────────────────"
-    echo "  افتح: http://localhost:5050"
-    echo ""
-    cd "$DIR"
-    python3 dashboard_server.py
-else
-    python hayula_agents.py "$@"
-fi
-SCRIPT
-chmod +x "$INSTALL_DIR/run.sh"
-
-# === 7. رابط في PATH + تشغيل تلقائي ===
+# --- 5. `hayula` command on PATH ---
 mkdir -p "$HOME/.local/bin"
-ln -sf "$INSTALL_DIR/run.sh" "$HOME/.local/bin/hayula" 2>/dev/null || true
-
-# أضف ~/.local/bin لـ PATH تلقائياً (Linux) — عشان تكتب hayula مباشرة
-if [ "$OS" = "linux" ]; then
-    BASHRC="$HOME/.bashrc"
-    if [ -f "$BASHRC" ]; then
-        if ! grep -q '\.local/bin.*PATH' "$BASHRC" 2>/dev/null; then
-            echo '' >> "$BASHRC"
-            echo '# Hayula Agent' >> "$BASHRC"
-            echo 'export PATH="$HOME/.local/bin:$PATH"' >> "$BASHRC"
-            echo -e "  ${GREEN}✓${NC} 'hayula' أمر متاح: أضيف إلى ~/.bashrc"
+ln -sf "$INSTALL_DIR/venv/bin/hayula" "$HOME/.local/bin/hayula"
+case ":$PATH:" in
+  *":$HOME/.local/bin:"*) ;;
+  *)
+    for rc in "$HOME/.zshrc" "$HOME/.bashrc"; do
+      if [ -f "$rc" ] || { [ "$rc" = "$HOME/.zshrc" ] && [ "$OS" = "macos" ]; }; then
+        if ! grep -qs 'hayula-agents PATH' "$rc"; then
+          # $HOME must stay literal in the rc file
+          # shellcheck disable=SC2016
+          printf '\n# hayula-agents PATH\nexport PATH="$HOME/.local/bin:$PATH"\n' >> "$rc"
+          ok "Added ~/.local/bin to PATH in $rc"
         fi
-    fi
-fi
+      fi
+    done
+    ;;
+esac
 
-# === 8. تم! ===
+# --- 6. Done / تم ---
 echo ""
-echo "  🎉 تم التثبيت!"
+echo "  🎉 Installed! / تم التثبيت!"
 echo ""
-echo "  افتح terminal جديد واكتب:"
-echo "    hayula \"مهمتك هنا\"     # تشغيل المهمة"
-echo "    hayula dashboard        # فتح لوحة التحكم"
-echo "    hayula --interactive    # محادثة تفاعلية"
+echo "  Open a new terminal, then / افتح طرفية جديدة ثم:"
+echo "    hayula setup                 # first-time setup / الإعداد الأول"
+echo "    hayula \"your task\"           # run a task / تشغيل مهمة"
+echo "    hayula dashboard             # web dashboard / لوحة التحكم"
 echo ""
