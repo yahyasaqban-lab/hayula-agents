@@ -2,14 +2,14 @@
 :: Hayula Agents - Windows installer
 :: From a clone: double-click install.bat
 :: Otherwise it downloads the release archive (set HAYULA_SHA256 to verify it).
-::   set HAYULA_REF=v3.0.0
+::   set HAYULA_REF=v3.0.1
 ::   set HAYULA_SHA256=<checksum from the release page>
 ::   set HAYULA_EXTRAS=mcp,keyring
 setlocal enabledelayedexpansion
 chcp 65001 >nul
 title Hayula Agents
 
-if "%HAYULA_REF%"=="" set "HAYULA_REF=v3.0.0"
+if "%HAYULA_REF%"=="" set "HAYULA_REF=v3.0.1"
 if "%HAYULA_REPO_URL%"=="" set "HAYULA_REPO_URL=https://github.com/yahyasaqban-lab/hayula-agents"
 if "%HAYULA_HOME%"=="" set "HAYULA_HOME=%USERPROFILE%\hayula-agents"
 set "INSTALL_DIR=%HAYULA_HOME%"
