@@ -13,11 +13,11 @@
 | | |
 |---|---|
 | 🧠 **Native tool calling** | Uses each provider's structured tool-calling API (no text parsing), with parallel tool calls |
-| 🔌 **Providers** | Anthropic Claude, OpenAI, DeepSeek, OpenRouter, Google Gemini, local Ollama, or any OpenAI-compatible server; optional fallback model |
+| 🔌 **Providers** | Anthropic Claude, OpenAI, DeepSeek, OpenRouter, Google Gemini, local Ollama, **[Uta](https://github.com/yahyasaqban-lab/uta)** (`:8765/v1`), or any OpenAI-compatible server; optional fallback model |
 | 🛡️ **Safety** | Files stay inside a workspace folder; risky commands (`rm -rf`, `sudo`, `curl … \| sh`, …) need your approval; optional Docker sandbox |
 | 🪄 **Plan mode** | Breaks a task into independent parts, runs them in parallel, then combines the results |
 | 💾 **Memory** | SQLite full-text memory (Arabic included); relevant memories are recalled at the start of each run |
-| 🧩 **MCP** | Use tools from any [MCP](https://modelcontextprotocol.io) server (stdio or HTTP) |
+| 🧩 **MCP** | Use tools from any [MCP](https://modelcontextprotocol.io) server (stdio or HTTP) — including one-command integration with `uta integrate` |
 | 📊 **Run history** | Every run is saved as a JSONL trace; browse it with `hayula runs` or the dashboard |
 | 🖥️ **Dashboard** | Local web UI (Arabic / English): run tasks with a live log, approve commands, browse history and memory, change settings |
 | 🌍 **Cross-platform** | Windows, macOS, Linux; Python 3.10+ |
@@ -68,6 +68,7 @@ hayula --plan "Build a small weather web app with a README"    # parallel sub-ag
 hayula -i                                                     # interactive chat (keeps context; !new resets)
 hayula --sandbox "Install pandas and analyse data.csv"         # commands run in Docker
 hayula --provider ollama --model qwen2.5:7b "…"               # one-off provider/model
+hayula --provider uta "Refactor project and run tests"         # route via local Uta agent (:8765/v1)
 
 hayula dashboard          # web UI at http://127.0.0.1:5050 (opens with a one-time token)
 hayula runs               # past runs;   hayula runs <id>   to replay one
@@ -76,6 +77,8 @@ hayula update --ref v3.0.1 --sha256 <checksum>
 ```
 
 `python hayula_agents.py "task"` still works from a clone.
+
+> **Using with [Uta](https://github.com/yahyasaqban-lab/uta):** Run `uta integrate` once to register Uta's 22 coding tools (file edits, git, LSP diagnostics, diffs) as an MCP server in `~/hayula-agents/config.yaml`, or start `uta api` and use `--provider uta`. Both tools also share `~/hayula-agents/secrets.env` automatically.
 
 ### Approvals
 
@@ -92,7 +95,7 @@ agent:
   language: auto            # reply language: auto | ar | en
   system_prompt: ""         # role / persona
 model:
-  provider: anthropic       # anthropic | openai | deepseek | openrouter | gemini | ollama
+  provider: anthropic       # anthropic | openai | deepseek | openrouter | gemini | ollama | uta
   model: claude-opus-5-5
   fallback: {provider: openrouter, model: openrouter/auto}
 safety:

@@ -43,6 +43,7 @@ PROVIDER_LABELS = {
     "openrouter": "OpenRouter (many models)",
     "gemini": "Google Gemini",
     "ollama": "Ollama (local, free, private)",
+    "uta": "Uta local agent (:8765/v1 — local LLM + 22 coding tools)",
 }
 
 TEXT = {
