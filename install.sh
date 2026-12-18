@@ -10,7 +10,7 @@
 #   HAYULA_SHA256    expected SHA-256 of the release archive (strongly recommended)
 #   HAYULA_EXTRAS    optional extras, e.g. "mcp,browser,keyring"
 #   HAYULA_HOME      install folder (default: ~/hayula-agents)
-#   HAYULA_REPO_URL  repository (default: https://git.hayula.xyz/y7/hayula-agents)
+#   HAYULA_REPO_URL  repository (default: https://github.com/yahyasaqban-lab/hayula-agents)
 
 set -euo pipefail
 
@@ -20,7 +20,7 @@ warn() { echo -e "  ${YELLOW}⚠${NC} $*"; }
 die()  { echo -e "  ${RED}✗${NC} $*" >&2; exit 1; }
 
 HAYULA_REF="${HAYULA_REF:-v3.0.0}"
-HAYULA_REPO_URL="${HAYULA_REPO_URL:-https://git.hayula.xyz/y7/hayula-agents}"
+HAYULA_REPO_URL="${HAYULA_REPO_URL:-https://github.com/yahyasaqban-lab/hayula-agents}"
 INSTALL_DIR="${HAYULA_HOME:-$HOME/hayula-agents}"
 EXTRAS="${HAYULA_EXTRAS:-}"
 

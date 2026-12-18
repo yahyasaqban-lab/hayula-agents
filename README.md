@@ -29,7 +29,7 @@
 ### 🍎 macOS / 🐧 Linux
 
 ```bash
-git clone https://git.hayula.xyz/y7/hayula-agents.git
+git clone https://github.com/yahyasaqban-lab/hayula-agents.git
 cd hayula-agents
 bash install.sh          # installs into ~/hayula-agents/venv and adds the `hayula` command
 hayula setup             # choose a provider and store your API key securely
@@ -47,7 +47,7 @@ HAYULA_SHA256=<checksum> bash install.sh
 
 | الطريقة | الوصف |
 |:-------|:------|
-| **1 — من Git** (موصى به) | `git clone https://git.hayula.xyz/y7/hayula-agents.git` ثم `cd hayula-agents` ثم `.\install.bat` |
+| **1 — من Git** (موصى به) | `git clone https://github.com/yahyasaqban-lab/hayula-agents.git` ثم `cd hayula-agents` ثم `.\install.bat` |
 | **2 — بدون Git** | حمّل `install.bat` من صفحة الإصدار، ثم في CMD: `set HAYULA_SHA256=<checksum>` وبعدها `install.bat` |
 
 `install.bat` يتحقق من Python (ويثبته عبر winget إذا لزم)، ينزّل الإصدار ويتحقق منه، يثبّت الحزمة في بيئة افتراضية، وينشئ اختصارات على سطح المكتب:

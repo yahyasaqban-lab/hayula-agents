@@ -10,7 +10,7 @@ chcp 65001 >nul
 title Hayula Agents
 
 if "%HAYULA_REF%"=="" set "HAYULA_REF=v3.0.0"
-if "%HAYULA_REPO_URL%"=="" set "HAYULA_REPO_URL=https://git.hayula.xyz/y7/hayula-agents"
+if "%HAYULA_REPO_URL%"=="" set "HAYULA_REPO_URL=https://github.com/yahyasaqban-lab/hayula-agents"
 if "%HAYULA_HOME%"=="" set "HAYULA_HOME=%USERPROFILE%\hayula-agents"
 set "INSTALL_DIR=%HAYULA_HOME%"
 
