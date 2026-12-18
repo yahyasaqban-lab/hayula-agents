@@ -47,13 +47,78 @@ HAYULA_SHA256=<checksum> bash install.sh
 
 | الطريقة | الوصف |
 |:-------|:------|
-| **1 — من Git** (موصى به) | `git clone https://github.com/yahyasaqban-lab/hayula-agents.git` ثم `cd hayula-agents` ثم `.\install.bat` |
-| **2 — بدون Git** | حمّل `install.bat` من صفحة الإصدار، ثم في CMD: `set HAYULA_SHA256=<checksum>` وبعدها `install.bat` |
+| **1 — من Git** (موصى به) | انسخ الريبو وشغّل `install.bat` |
+| **2 — بدون Git** | حمّل `install.bat` وحده وشغّله |
+| **3 — يدوي** | أنشئ بيئة Python بنفسك وثبّت الحزمة بـ `pip` |
 
-`install.bat` يتحقق من Python (ويثبته عبر winget إذا لزم)، ينزّل الإصدار ويتحقق منه، يثبّت الحزمة في بيئة افتراضية، وينشئ اختصارات على سطح المكتب:
-- 🐉 **Hayula Agent** — محادثة تفاعلية
-- 📊 **Hayula Dashboard** — لوحة التحكم
-- 🎯 **Hayula Setup** — الإعداد
+#### ▶️ طريقة 1: من Git (موصى به)
+
+```powershell
+git clone https://github.com/yahyasaqban-lab/hayula-agents.git
+cd hayula-agents
+.\install.bat
+```
+
+أو افتح المجلد في المستكشف واضغط **نقرًا مزدوجًا** على `install.bat`.
+
+#### ▶️ طريقة 2: بدون Git
+
+1. افتح [صفحة الإصدارات](https://github.com/yahyasaqban-lab/hayula-agents/releases/latest) وانسخ قيمة SHA-256 الخاصة بـ Windows من ملاحظات الإصدار.
+2. افتح **CMD** في أي مجلد واكتب:
+
+```bat
+curl.exe -fsSLO https://raw.githubusercontent.com/yahyasaqban-lab/hayula-agents/v3.0.1/install.bat
+set HAYULA_SHA256=<checksum>
+install.bat
+```
+
+يحمّل المثبّت أرشيف الإصدار من GitHub ويتحقق منه قبل التثبيت. بدون `HAYULA_SHA256` يعمل أيضًا، لكنه يطبع تحذيرًا لأن الأرشيف لم يُتحقق منه.
+
+#### ▶️ طريقة 3: يدوي عبر PowerShell
+
+```powershell
+git clone https://github.com/yahyasaqban-lab/hayula-agents.git
+cd hayula-agents
+py -3 -m venv "$env:USERPROFILE\hayula-agents\venv"
+& "$env:USERPROFILE\hayula-agents\venv\Scripts\python.exe" -m pip install ".[mcp,keyring]"
+& "$env:USERPROFILE\hayula-agents\venv\Scripts\hayula.exe" setup
+```
+
+#### ⚙️ ماذا يفعل `install.bat`
+
+1. يتحقق من Python 3.10+ (يثبّت Python 3.12 عبر `winget` إذا لم يجده — أغلق النافذة بعدها وشغّل المثبّت مرة أخرى).
+2. يستخدم الملفات من المجلد الحالي إن كان نسخة من الريبو، وإلا يحمّل الإصدار ويتحقق منه.
+3. ينشئ بيئة افتراضية في `%USERPROFILE%\hayula-agents\venv` ويثبّت الحزمة فيها.
+4. ينشئ اختصارات على سطح المكتب:
+   - 🐉 **Hayula Agent** — محادثة تفاعلية (`hayula --interactive`)
+   - 📊 **Hayula Dashboard** — لوحة التحكم (`hayula dashboard`)
+   - 🎯 **Hayula Setup** — الإعداد واختيار المزوّد ومفتاح API (`hayula setup`)
+
+#### 📍 مواقع الملفات بعد التثبيت
+
+```
+%USERPROFILE%\hayula-agents\
+├── venv\Scripts\hayula.exe   ← الأمر نفسه
+├── config.yaml                ← الإعدادات
+├── secrets.env                ← مفاتيح API (إن لم يُستخدم keyring)
+├── memory.db                  ← الذاكرة
+└── runs\                      ← سجل التشغيلات
+%USERPROFILE%\hayula-output\  ← مجلد العمل الافتراضي للملفات التي ينشئها الوكيل
+```
+
+#### 💡 تشغيل `hayula` من أي نافذة
+
+المثبّت لا يضيف `hayula` إلى PATH. استخدم الاختصارات، أو المسار الكامل:
+
+```bat
+"%USERPROFILE%\hayula-agents\venv\Scripts\hayula.exe" "مهمتك هنا"
+```
+
+أو أضف المجلد إلى PATH مرة واحدة (ثم افتح نافذة جديدة):
+
+```powershell
+[Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$env:USERPROFILE\hayula-agents\venv\Scripts", "User")
+```
 
 Installer options (environment variables): `HAYULA_REF` (release tag), `HAYULA_SHA256`, `HAYULA_EXTRAS` (e.g. `mcp,browser,keyring`), `HAYULA_HOME`.
 
