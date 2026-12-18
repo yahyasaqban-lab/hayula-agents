@@ -26,6 +26,7 @@ PROVIDERS: dict[str, dict[str, Any]] = {
         "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/",
     },
     "ollama": {"model": "qwen2.5:7b", "env": None, "base_url": "http://localhost:11434/v1"},
+    "uta": {"model": "auto", "env": None, "base_url": "http://localhost:8765/v1"},
 }
 
 TOOL_GROUPS = ("search", "browser", "terminal", "filesystem", "code", "agents", "memory")
