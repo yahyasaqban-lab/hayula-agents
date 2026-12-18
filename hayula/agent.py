@@ -181,14 +181,23 @@ class Agent:
 
     # -- main loop ---------------------------------------------------------
 
-    def run(self, task: str) -> RunResult:
+    def run(self, task: str, keep_history: bool = False) -> RunResult:
+        """Run a task. With keep_history, continue the previous conversation (interactive mode)."""
         provider_name, model = (self.provider.key, self.provider.model)
         self.tracer.emit(
             "run_start", task=task, provider=provider_name, model=model, depth=self.depth,
             tools=[t.name for t in self.tools], workspace=str(self.workspace.root),
         )
         system = self.system_prompt(task)
-        self.messages = [{"role": "user", "content": task}]
+        if keep_history and self.messages:
+            last = self.messages[-1]
+            if last.get("role") == "assistant" and last.get("tool_calls"):
+                # The last run stopped mid tool call; no provider accepts a new user turn there.
+                self._compact(task)
+            else:
+                self.messages.append({"role": "user", "content": task})
+        else:
+            self.messages = [{"role": "user", "content": task}]
         started = time.monotonic()
         status, result, steps = "max_iterations", "", 0
 

@@ -101,3 +101,15 @@ def test_fallback_switches_once():
     assert fp.chat("", [], []).text == "from secondary"
     assert fp.chat("", [], []).text == "again"
     assert switched == ["s"] and len(primary.calls) == 1
+
+
+def test_anthropic_merges_tool_result_and_next_prompt():
+    from hayula.providers import ToolCall, to_anthropic_messages
+    out = to_anthropic_messages([
+        {"role": "user", "content": "a"},
+        {"role": "assistant", "text": "", "tool_calls": [ToolCall("t1", "list_dir", {})]},
+        {"role": "tool_results", "results": [{"id": "t1", "name": "list_dir", "content": "x", "is_error": False}]},
+        {"role": "user", "content": "b"},
+    ])
+    assert [m["role"] for m in out] == ["user", "assistant", "user"]
+    assert out[2]["content"][0]["type"] == "tool_result" and out[2]["content"][1] == {"type": "text", "text": "b"}

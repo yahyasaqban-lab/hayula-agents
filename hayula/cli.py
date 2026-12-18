@@ -118,16 +118,24 @@ def cmd_run(args) -> int:
     approver = TerminalApprover(cfg["safety"]["approval"], t)
     memory, mcp = _open_resources(cfg)
     try:
-        def run_once(text: str, plan: bool) -> int:
+        session = {"agent": None}  # interactive mode keeps one agent, so context carries over
+
+        def run_once(text: str, plan: bool, keep: bool = False) -> int:
             tracer = Tracer()
             tracer.add_listener(console_printer(t, quiet=args.quiet))
-            try:
-                agent = make_agent(cfg, plan=plan, approver=approver, tracer=tracer, memory=memory, mcp=mcp)
-            except (ProviderError, ValueError) as e:
-                print(f"❌ {e}", file=sys.stderr)
-                return 2
+            agent = session["agent"] if keep and not plan else None
+            if agent is None:
+                try:
+                    agent = make_agent(cfg, plan=plan, approver=approver, tracer=tracer, memory=memory, mcp=mcp)
+                except (ProviderError, ValueError) as e:
+                    print(f"❌ {e}", file=sys.stderr)
+                    return 2
+                if keep and not plan:
+                    session["agent"] = agent
+            else:
+                agent.tracer = tracer
             print(f"🐉 Hayula Agents {__version__} · {agent.provider.label} · {t('task')}: {_preview(text, 120)}")
-            res = agent.run(text)
+            res = agent.run(text, keep_history=keep and not plan)
             print(f"\n{'═' * 50}\n{t('status', status=res.status)}")
             if res.result:
                 print(res.result)
@@ -147,8 +155,12 @@ def cmd_run(args) -> int:
                     break
                 if not line:
                     continue
+                if line.lower() in ("!new", "/new", "جديد"):
+                    session["agent"] = None
+                    print(t("new_conversation"))
+                    continue
                 plan = line.lower().startswith("!plan")
-                code = run_once(line[5:].strip() if plan else line, plan or args.plan)
+                code = run_once(line[5:].strip() if plan else line, plan or args.plan, keep=True)
             return code
         return run_once(task, args.plan)
     finally:

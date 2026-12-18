@@ -17,11 +17,11 @@ import yaml
 
 PROVIDERS: dict[str, dict[str, Any]] = {
     "anthropic": {"model": "claude-opus-5-5", "env": "ANTHROPIC_API_KEY", "base_url": None},
-    "openai": {"model": "gpt-4o-mini", "env": "OPENAI_API_KEY", "base_url": None},
+    "openai": {"model": "gpt-6-luna", "env": "OPENAI_API_KEY", "base_url": None},
     "deepseek": {"model": "deepseek-chat", "env": "DEEPSEEK_API_KEY", "base_url": "https://api.deepseek.com/v1"},
     "openrouter": {"model": "openrouter/auto", "env": "OPENROUTER_API_KEY", "base_url": "https://openrouter.ai/api/v1"},
     "gemini": {
-        "model": "gemini-2.5-flash",
+        "model": "gemini-3.8-flash",
         "env": "GEMINI_API_KEY",
         "base_url": "https://generativelanguage.googleapis.com/v1beta/openai/",
     },

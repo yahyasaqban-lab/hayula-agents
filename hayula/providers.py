@@ -200,7 +200,21 @@ def to_anthropic_messages(messages: list[dict]) -> list[dict]:
                     ],
                 }
             )
-    return out
+    return _merge_user_turns(out)
+
+
+def _merge_user_turns(out: list[dict]) -> list[dict]:
+    """Join back-to-back user messages (a tool result followed by the next interactive prompt)."""
+    merged: list[dict] = []
+    for m in out:
+        if merged and m["role"] == "user" and merged[-1]["role"] == "user":
+            prev = merged[-1]
+            blocks = prev["content"] if isinstance(prev["content"], list) else [{"type": "text", "text": prev["content"]}]
+            extra = m["content"] if isinstance(m["content"], list) else [{"type": "text", "text": m["content"]}]
+            prev["content"] = blocks + extra
+        else:
+            merged.append(m)
+    return merged
 
 
 def to_anthropic_tools(tools: list) -> list[dict]:

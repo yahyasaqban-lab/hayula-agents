@@ -65,7 +65,7 @@ Installer options (environment variables): `HAYULA_REF` (release tag), `HAYULA_S
 hayula "Research the Bitcoin price this week and write a report to btc.md"
 hayula "ابحث عن أفضل مكتبات بايثون لتحليل البيانات واكتب مقارنة"
 hayula --plan "Build a small weather web app with a README"    # parallel sub-agents
-hayula -i                                                     # interactive chat
+hayula -i                                                     # interactive chat (keeps context; !new resets)
 hayula --sandbox "Install pandas and analyse data.csv"         # commands run in Docker
 hayula --provider ollama --model qwen2.5:7b "…"               # one-off provider/model
 

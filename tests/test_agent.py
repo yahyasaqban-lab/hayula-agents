@@ -170,3 +170,38 @@ def test_plan_agent(cfg):
     assert "part done" in main.calls[1]["messages"][0]["content"]
     s = summarize(agent.tracer.path)
     assert s["task"] == "big task" and s["status"] == "completed"
+
+
+def test_keep_history_continues_conversation(cfg):
+    agent, p = _agent(cfg, [final("Paris"), final("About 2.1 million")])
+    agent.run("capital of France?")
+    agent.run("its population?", keep_history=True)
+    msgs = p.calls[1]["messages"]
+    assert [m["role"] for m in msgs] == ["user", "assistant", "user"]
+    assert msgs[0]["content"] == "capital of France?" and msgs[2]["content"] == "its population?"
+
+
+def test_keep_history_after_tool_results_appends(cfg):
+    cfg["execution"]["max_iterations"] = 1
+    agent, p = _agent(cfg, [tool_turn(call("list_dir", {"path": "."})), final("ok")])
+    assert agent.run("first").status == "max_iterations"
+    agent.run("second", keep_history=True)
+    roles = [m["role"] for m in p.calls[-1]["messages"]]
+    assert roles == ["user", "assistant", "tool_results", "user"]
+
+
+def test_keep_history_after_dangling_tool_call_compacts(cfg):
+    agent, p = _agent(cfg, [final("summary of earlier work"), final("ok")])
+    agent.messages = [{"role": "user", "content": "first"},
+                      {"role": "assistant", "text": "", "tool_calls": [call("list_dir", {"path": "."})]}]
+    agent.run("second", keep_history=True)
+    msgs = p.calls[-1]["messages"]
+    assert len(msgs) == 1 and msgs[0]["role"] == "user"
+    assert "second" in msgs[0]["content"] and "summary of earlier work" in msgs[0]["content"]
+
+
+def test_fresh_run_resets_history(cfg):
+    agent, p = _agent(cfg, [final("a"), final("b")])
+    agent.run("one")
+    agent.run("two")
+    assert len(p.calls[1]["messages"]) == 1
