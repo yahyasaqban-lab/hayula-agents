@@ -107,12 +107,15 @@ input:focus,select:focus{border-color:#64FFDA}
 
   <!-- 🪟 Windows Guide -->
   <div class="platform-guide active" id="guide-windows">
-    <h3>🪟 تثبيت على Windows</h3>
-    <p><strong>الطريقة 1 — من Git (موصى به):</strong></p>
-    <div class="install-box">git clone https://github.com/yahyasaqban-lab/hayula-agents.git<br>cd hayula-agents<br>.\install.bat</div>
-    <p><strong>الطريقة 2 — بدون Git:</strong> حمّل <code>install.bat</code> من صفحة الإصدار، ثم شغّله مع الـ checksum المنشور هناك:</p>
-    <div class="install-box">set HAYULA_SHA256=&lt;checksum&gt;<br>install.bat</div>
-    <p style="font-size:0.8rem;color:#888">install.bat يتكفل بـ: فحص Python ← تنزيل وتحقق ← تثبيت في venv ← اختصارات سطح المكتب</p>
+    <h3>🪟 تثبيت على Windows — أمر واحد فقط</h3>
+    <ol style="padding-right:20px;margin-bottom:6px">
+      <li>اضغط <code>Win</code> + <code>R</code></li>
+      <li>انسخ هذا السطر، والصقه، ثم اضغط <code>Enter</code>:</li>
+    </ol>
+    <div class="install-box" id="win-cmd">cmd /c "curl.exe -fsSLo %PUBLIC%\hayula-install.bat https://raw.githubusercontent.com/yahyasaqban-lab/hayula-agents/main/install.bat &amp;&amp; %PUBLIC%\hayula-install.bat"</div>
+    <button class="btn" type="button" onclick="copyWinCmd(this)">📋 نسخ الأمر</button>
+    <p style="margin-top:10px">انتظر حتى ينتهي، ثم اختر المزوّد والصق مفتاح API. بعدها اضغط على <strong>🐉 Hayula Agent</strong> في سطح المكتب ✅</p>
+    <p style="font-size:0.8rem;color:#888">لا تحتاج Git ولا صلاحيات مسؤول. إذا لم يكن Python مثبتًا فسيُثبَّت تلقائيًا. يعمل السطر أيضًا في CMD أو PowerShell.</p>
     <p style="margin-top:8px"><strong>🖥️ اختصارات سطح المكتب:</strong> 🐉 Hayula Agent · 📊 Hayula Dashboard · 🎯 Hayula Setup</p>
   </div>
 
@@ -406,6 +409,12 @@ function downloadConfig() {
 }
 
 init();
+function copyWinCmd(btn){
+  const t=document.getElementById('win-cmd').textContent;
+  const done=()=>{btn.textContent='✅ تم النسخ';setTimeout(()=>btn.textContent='📋 نسخ الأمر',2000)};
+  if(navigator.clipboard){navigator.clipboard.writeText(t).then(done,()=>{selectWinCmd();});}else{selectWinCmd();}
+}
+function selectWinCmd(){const r=document.createRange();r.selectNodeContents(document.getElementById('win-cmd'));const s=getSelection();s.removeAllRanges();s.addRange(r);}
 </script>
 </body>
 </html>

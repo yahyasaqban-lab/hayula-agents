@@ -51,3 +51,23 @@ jobs:
           mkdir -p "$HOME"
           bash install.sh
           "$HOME/.local/bin/hayula" --version
+
+  install-script-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: install from the clone
+        shell: cmd
+        env:
+          HAYULA_HOME: ${{ runner.temp }}\home-clone
+        run: |
+          call install.bat || exit /b 1
+          "%HAYULA_HOME%\venv\Scripts\hayula.exe" --version
+      - name: install as a single downloaded file (fetches the release archive)
+        shell: cmd
+        env:
+          HAYULA_HOME: ${{ runner.temp }}\home-download
+        run: |
+          copy install.bat "%PUBLIC%\hayula-install.bat" >nul
+          call "%PUBLIC%\hayula-install.bat" || exit /b 1
+          "%HAYULA_HOME%\venv\Scripts\hayula.exe" --version
