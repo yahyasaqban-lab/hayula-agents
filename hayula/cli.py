@@ -18,7 +18,7 @@ from hayula.i18n import T, detect_language
 from hayula.safety import TerminalApprover
 
 SUBCOMMANDS = ("run", "dashboard", "setup", "runs", "memory", "update", "version")
-DEFAULT_REPO = "https://git.hayula.xyz/y7/hayula-agents"
+DEFAULT_REPO = "https://github.com/yahyasaqban-lab/hayula-agents"
 
 
 def _configure_stdio() -> None:
