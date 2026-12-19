@@ -26,6 +26,80 @@
 
 ## 🚀 Install
 
+### 🪟 Windows — أمر واحد فقط
+
+**1.** اضغط <kbd>Win</kbd> + <kbd>R</kbd>
+
+**2.** الصق هذا السطر واضغط <kbd>Enter</kbd>:
+
+```bat
+cmd /c "curl.exe -fsSLo %PUBLIC%\hayula-install.bat https://raw.githubusercontent.com/yahyasaqban-lab/hayula-agents/main/install.bat && %PUBLIC%\hayula-install.bat"
+```
+
+**3.** انتظر حتى ينتهي، ثم اختر المزوّد والصق مفتاح API عندما يُطلب منك. هذا كل شيء ✅
+
+بعدها اضغط نقرًا مزدوجًا على **🐉 Hayula Agent** في سطح المكتب لتبدأ.
+
+> يعمل السطر نفسه أيضًا إذا لصقته في CMD أو PowerShell. لا تحتاج Git ولا صلاحيات مسؤول، وإذا لم يكن Python مثبتًا فسيثبّته المثبّت تلقائيًا.
+
+<details>
+<summary><b>ماذا يحدث أثناء التثبيت؟</b></summary>
+
+1. يتحقق من Python 3.10+ ويثبّت Python 3.12 عبر `winget` إذا لم يجده.
+2. يحمّل الإصدار من GitHub.
+3. ينشئ بيئة افتراضية في `%USERPROFILE%\hayula-agents\venv` ويثبّت الحزمة فيها.
+4. يضيف الأمر `hayula` إلى PATH (افتح نافذة جديدة لاستخدامه).
+5. ينشئ اختصارات على سطح المكتب:
+   - 🐉 **Hayula Agent** — محادثة تفاعلية
+   - 📊 **Hayula Dashboard** — لوحة التحكم
+   - 🎯 **Hayula Setup** — تغيير المزوّد أو مفتاح API
+6. يفتح الإعداد لتختار المزوّد وتدخل مفتاح API.
+
+الملفات بعد التثبيت:
+
+```
+%USERPROFILE%\hayula-agents\
+├── venv\Scripts\hayula.exe   ← الأمر نفسه
+├── config.yaml                ← الإعدادات
+├── secrets.env                ← مفاتيح API (إن لم يُستخدم keyring)
+├── memory.db                  ← الذاكرة
+└── runs\                      ← سجل التشغيلات
+%USERPROFILE%\hayula-output\  ← مجلد العمل للملفات التي ينشئها الوكيل
+```
+
+</details>
+
+<details>
+<summary><b>للمتقدمين: من Git، أو مع التحقق من checksum، أو يدوي</b></summary>
+
+**من Git:**
+
+```powershell
+git clone https://github.com/yahyasaqban-lab/hayula-agents.git
+cd hayula-agents
+.\install.bat
+```
+
+**مع التحقق من checksum:** خذ قيمة SHA-256 الخاصة بـ Windows من [ملاحظات الإصدار](https://github.com/yahyasaqban-lab/hayula-agents/releases/latest)، ثم في CMD:
+
+```bat
+curl.exe -fsSLO https://raw.githubusercontent.com/yahyasaqban-lab/hayula-agents/v3.0.1/install.bat
+set HAYULA_SHA256=<checksum>
+install.bat
+```
+
+**يدوي:**
+
+```powershell
+git clone https://github.com/yahyasaqban-lab/hayula-agents.git
+cd hayula-agents
+py -3 -m venv "$env:USERPROFILE\hayula-agents\venv"
+& "$env:USERPROFILE\hayula-agents\venv\Scripts\python.exe" -m pip install ".[mcp,keyring]"
+& "$env:USERPROFILE\hayula-agents\venv\Scripts\hayula.exe" setup
+```
+
+</details>
+
 ### 🍎 macOS / 🐧 Linux
 
 ```bash
@@ -43,19 +117,7 @@ Without a clone, download `install.sh` from the release page and pass the checks
 HAYULA_SHA256=<checksum> bash install.sh
 ```
 
-### 🪟 Windows
-
-| الطريقة | الوصف |
-|:-------|:------|
-| **1 — من Git** (موصى به) | `git clone https://github.com/yahyasaqban-lab/hayula-agents.git` ثم `cd hayula-agents` ثم `.\install.bat` |
-| **2 — بدون Git** | حمّل `install.bat` من صفحة الإصدار، ثم في CMD: `set HAYULA_SHA256=<checksum>` وبعدها `install.bat` |
-
-`install.bat` يتحقق من Python (ويثبته عبر winget إذا لزم)، ينزّل الإصدار ويتحقق منه، يثبّت الحزمة في بيئة افتراضية، وينشئ اختصارات على سطح المكتب:
-- 🐉 **Hayula Agent** — محادثة تفاعلية
-- 📊 **Hayula Dashboard** — لوحة التحكم
-- 🎯 **Hayula Setup** — الإعداد
-
-Installer options (environment variables): `HAYULA_REF` (release tag), `HAYULA_SHA256`, `HAYULA_EXTRAS` (e.g. `mcp,browser,keyring`), `HAYULA_HOME`.
+Installer options (environment variables): `HAYULA_REF` (release tag), `HAYULA_SHA256`, `HAYULA_EXTRAS` (e.g. `mcp,browser,keyring`), `HAYULA_HOME`, and on Windows `HAYULA_NO_SETUP=1` to skip the setup wizard at the end.
 
 ---
 
