@@ -132,7 +132,8 @@ class Agent:
         if self.depth > 0:
             parts.append("You are a sub-agent working on one part of a larger task. Return a complete, self-contained answer.")
         recall_n = int(self.config.get("memory", {}).get("auto_recall") or 0)
-        if self.memory is not None and task and recall_n and self.depth == 0:
+        memory_on = "memory" in (self.config.get("tools", {}).get("enabled") or [])
+        if self.memory is not None and memory_on and task and recall_n and self.depth == 0:
             try:
                 rows = self.memory.search(task, recall_n)
             except Exception:

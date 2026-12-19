@@ -15,6 +15,10 @@ Versions follow [Semantic Versioning](https://semver.org/) from 3.0.0 onward.
 - **Dashboard Skills tab**: lists skills with their source and shows each one's instructions.
 - README: browser automation with Playwright MCP.
 
+### Fixed
+- **Security:** a `tools.enabled` list is now used exactly as written. Before, `memory` and `agents` (sub-agents) were always added back, so a restricted profile (e.g. `[search, filesystem, code]`) could still save memories and start sub-agents. Settings from before 3.0 (the old wizard's `terminal: true` style, and v1 lists that include `docker`) still get both, as they did then.
+- With the `memory` tools turned off, memories from earlier runs are no longer added to the prompt either (`memory.auto_recall`).
+
 ## [3.1.0] - 2026-12-19
 
 ### Added
