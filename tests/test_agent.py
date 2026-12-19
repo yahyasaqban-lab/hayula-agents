@@ -205,3 +205,14 @@ def test_fresh_run_resets_history(cfg):
     agent.run("one")
     agent.run("two")
     assert len(p.calls[1]["messages"]) == 1
+
+
+def test_restricted_tools_mean_no_memory_and_no_sub_agents(cfg, isolated_home):
+    store = MemoryStore(isolated_home["home"] / "m.db")
+    store.add("owner's private note")
+    cfg["tools"]["enabled"] = ["search", "filesystem", "code"]
+    agent, p = _agent(cfg, [final()], memory=store)
+    agent.run("what did the owner note?")
+    names = set(p.calls[0]["tools"])
+    assert not names & {"remember", "recall", "spawn_agents"}
+    assert "owner's private note" not in p.calls[0]["system"]  # no auto-recall either

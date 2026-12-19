@@ -174,6 +174,23 @@ def _normalise_tools(tools: Any) -> list[str] | None:
     return groups
 
 
+def _predates_v3_tools(tools: Any) -> bool:
+    """True for tool settings written before 3.0, when sub-agents and memory were always on.
+
+    Those are the old wizard's {terminal: true, ...} flags, a bare list, and the
+    v1 agent_config.yaml list (which always named "docker"). A `tools.enabled`
+    list written by 3.x is used exactly as written, so leaving out "memory" or
+    "agents" turns them off.
+    """
+    if isinstance(tools, list):
+        return True
+    if not isinstance(tools, dict):
+        return False
+    if "enabled" not in tools:
+        return True
+    return "docker" in [str(n).lower() for n in (tools["enabled"] or [])]
+
+
 def normalise(raw: dict) -> dict:
     """Turn any supported config shape into the canonical shape (without defaults)."""
     raw = copy.deepcopy(raw or {})
@@ -222,10 +239,11 @@ def normalise(raw: dict) -> dict:
                     tools[key] = {k: v for k, v in tools_raw[key].items() if k in ("engine", "provider", "max_results")}
         groups = _normalise_tools(tools_raw)
         if groups is not None:
-            # Older configs predate sub-agents/memory as tools; they were always on.
-            for g in ("agents", "memory"):
-                if g not in groups:
-                    groups.append(g)
+            if _predates_v3_tools(tools_raw):
+                # Before 3.0, sub-agents and memory weren't tools: they were always on.
+                for g in ("agents", "memory"):
+                    if g not in groups:
+                        groups.append(g)
             tools["enabled"] = groups
         if tools:
             out["tools"] = tools
