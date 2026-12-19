@@ -14,6 +14,7 @@ authors = [{ name = "Yahya Saqban" }]
 dependencies = [
   "openai>=1.40",
   "anthropic>=0.40",
+  "pypdf>=5",
   "pyyaml>=6",
   "requests>=2.31",
 ]

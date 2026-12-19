@@ -6,10 +6,12 @@ import html
 import json
 import os
 import platform
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import urllib.parse
 from dataclasses import dataclass, field
@@ -19,10 +21,11 @@ from typing import Any, Callable
 
 import requests
 
+from hayula.documents import LEGACY_SUFFIXES, DocumentError, extract_text, is_document
 from hayula.safety import Approver, assess_command, assess_python
 
 IS_WINDOWS = platform.system() == "Windows"
-USER_AGENT = "Mozilla/5.0 (compatible; HayulaAgents/3.0)"
+USER_AGENT = "Mozilla/5.0 (compatible; HayulaAgents/3.1)"
 
 
 @dataclass
@@ -202,11 +205,31 @@ def read_file(ctx: ToolContext, args: dict) -> ToolResult:
     p = ctx.workspace.resolve(args["path"])
     if not p.is_file():
         return ToolResult(False, f"File not found: {args['path']}")
+    limit = int(args.get("max_chars") or 20000)
+    if is_document(p):
+        try:
+            text = extract_text(p, args.get("pages"), limit)
+            return ToolResult(True, text if p.suffix.lower() == ".pdf" else _clip(text, limit))  # PDFs apply the limit per page
+        except DocumentError as e:
+            return ToolResult(False, str(e))
+    if p.suffix.lower() in LEGACY_SUFFIXES:
+        return ToolResult(False, f"{p.suffix} is an older format that can't be read directly. Convert it first, "
+                                 f"e.g. `soffice --headless --convert-to {_modern(p.suffix)} {p.name}` (LibreOffice).")
     data = p.read_bytes()
     if b"\x00" in data[:4096]:
         return ToolResult(False, f"{args['path']} looks like a binary file ({len(data)} bytes)")
     text = data.decode("utf-8", errors="replace")
-    return ToolResult(True, _clip(text, int(args.get("max_chars") or 20000)))
+    offset = int(args.get("offset") or 0)
+    if offset > 0:
+        lines = text.splitlines(keepends=True)
+        if offset > len(lines):
+            return ToolResult(False, f"{args['path']} has only {len(lines)} lines")
+        text = "".join(lines[offset - 1:])
+    return ToolResult(True, _clip(text, limit))
+
+
+def _modern(suffix: str) -> str:
+    return {".doc": "docx", ".rtf": "docx", ".odt": "docx", ".ppt": "pptx", ".odp": "pptx"}.get(suffix.lower(), "xlsx")
 
 
 def write_file(ctx: ToolContext, args: dict) -> ToolResult:
@@ -216,6 +239,168 @@ def write_file(ctx: ToolContext, args: dict) -> ToolResult:
     with open(p, mode, encoding="utf-8", newline="") as f:  # write exactly what was sent (no CRLF on Windows)
         f.write(str(args["content"]))
     return ToolResult(True, f"Wrote {len(str(args['content']))} characters to {ctx.workspace.display(p)}")
+
+
+_edit_locks: dict[Path, threading.Lock] = {}
+_edit_locks_guard = threading.Lock()
+
+
+def _lock_for(p: Path) -> threading.Lock:
+    with _edit_locks_guard:
+        return _edit_locks.setdefault(p, threading.Lock())
+
+
+def edit_file(ctx: ToolContext, args: dict) -> ToolResult:
+    p = ctx.workspace.resolve(args["path"])
+    old, new = str(args["old_text"]), str(args["new_text"])
+    if not old:
+        return ToolResult(False, "old_text is empty. To create or overwrite a file, use write_file.")
+    if old == new:
+        return ToolResult(False, "old_text and new_text are the same; nothing to change.")
+    with _lock_for(p):  # parallel edits to one file must not overwrite each other
+        if not p.is_file():
+            return ToolResult(False, f"File not found: {args['path']}")
+        try:
+            text = p.read_bytes().decode("utf-8")
+        except UnicodeDecodeError:
+            return ToolResult(False, f"{args['path']} is not UTF-8 text, so it can't be edited safely.")
+        if "\r\n" in text and "\r\n" not in old and "\n" in old:  # file uses Windows line endings
+            old, new = old.replace("\n", "\r\n"), new.replace("\n", "\r\n")
+        count = text.count(old)
+        if count == 0:
+            hint = ""
+            if " ".join(old.split()) in " ".join(text.split()):
+                hint = " The text exists with different spacing or line breaks; copy it exactly from read_file."
+            return ToolResult(False, f"old_text was not found in {args['path']}.{hint} Read the file again and retry.")
+        if count > 1 and not args.get("replace_all"):
+            return ToolResult(False, f"old_text appears {count} times in {args['path']}. Add surrounding lines so it "
+                                     "is unique, or set replace_all to change every occurrence.")
+        updated = text.replace(old, new) if args.get("replace_all") else text.replace(old, new, 1)
+        with open(p, "w", encoding="utf-8", newline="") as f:
+            f.write(updated)
+    line = text[:text.index(old)].count("\n") + 1
+    what = f"{count} occurrences" if count > 1 else f"line {line}"
+    return ToolResult(True, f"Edited {ctx.workspace.display(p)} ({what}).")
+
+
+SKIP_DIRS = {".git", ".hg", ".svn", "node_modules", "__pycache__", ".venv", "venv", ".hayula_tmp",
+             ".mypy_cache", ".pytest_cache", ".ruff_cache", ".tox", ".next", "dist", "build", ".idea"}
+MAX_SCAN_FILES = 20000
+MAX_SEARCH_BYTES = 2 * 1024 * 1024
+SEARCH_SECONDS = 20
+
+
+def _glob_regex(pattern: str) -> re.Pattern:
+    """Glob -> regex on '/'-separated relative paths. '**' crosses folders; a pattern without '/' matches names."""
+    pattern = pattern.replace("\\", "/").strip().removeprefix("./")
+    if "/" not in pattern:
+        pattern = "**/" + pattern
+    out, i = [], 0
+    while i < len(pattern):
+        ch = pattern[i]
+        if pattern.startswith("**/", i):
+            out.append("(?:.*/)?")
+            i += 3
+            continue
+        if pattern.startswith("**", i):
+            out.append(".*")
+            i += 2
+            continue
+        if ch == "*":
+            out.append("[^/]*")
+        elif ch == "?":
+            out.append("[^/]")
+        elif ch == "[" and "]" in pattern[i + 2:]:
+            j = pattern.index("]", i + 2)
+            body = pattern[i + 1:j]
+            if body.startswith("!"):
+                body = "^" + body[1:]
+            out.append("[" + body.replace("\\", "\\\\") + "]")
+            i = j
+        else:
+            out.append(re.escape(ch))
+        i += 1
+    return re.compile("".join(out) + r"\Z", re.IGNORECASE if IS_WINDOWS else 0)
+
+
+def _walk_files(root: Path, deadline: float):
+    """Yield (relative posix path, Path) for files under root, skipping tool/VCS folders."""
+    seen = 0
+    for folder, dirs, files in os.walk(root):
+        dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS)
+        for name in sorted(files):
+            seen += 1
+            if seen > MAX_SCAN_FILES or time.monotonic() > deadline:
+                return
+            full = Path(folder) / name
+            yield full.relative_to(root).as_posix(), full
+
+
+def find_files(ctx: ToolContext, args: dict) -> ToolResult:
+    root = ctx.workspace.resolve(args.get("path") or ".")
+    if not root.is_dir():
+        return ToolResult(False, f"Not a directory: {args.get('path')}")
+    rx = _glob_regex(str(args["pattern"]))
+    limit = max(1, min(int(args.get("max_results") or 100), 1000))
+    found = []
+    for rel, full in _walk_files(root, time.monotonic() + SEARCH_SECONDS):
+        if rx.match(rel):
+            try:
+                found.append((full.stat().st_mtime, rel))
+            except OSError:
+                continue
+    if not found:
+        return ToolResult(True, f"No files match {args['pattern']!r}.")
+    found.sort(key=lambda x: (-x[0], x[1]))  # newest first
+    lines = [rel for _, rel in found[:limit]]
+    if len(found) > limit:
+        lines.append(f"… and {len(found) - limit} more (narrow the pattern or raise max_results)")
+    return ToolResult(True, "\n".join(lines))
+
+
+def search_files(ctx: ToolContext, args: dict) -> ToolResult:
+    root = ctx.workspace.resolve(args.get("path") or ".")
+    query = str(args["query"])
+    if not query:
+        return ToolResult(False, "query is empty.")
+    flags = re.IGNORECASE if args.get("ignore_case") else 0
+    try:
+        rx = re.compile(query if args.get("regex") else re.escape(query), flags)
+    except re.error as e:
+        return ToolResult(False, f"Invalid regular expression: {e}. Set regex to false to search for the exact text.")
+    name_rx = _glob_regex(str(args["glob"])) if args.get("glob") else None
+    limit = max(1, min(int(args.get("max_results") or 100), 1000))
+    if root.is_file():
+        targets = [(root.name, root)]
+    elif root.is_dir():
+        targets = _walk_files(root, time.monotonic() + SEARCH_SECONDS)
+    else:
+        return ToolResult(False, f"Not found: {args.get('path')}")
+    hits, total, files_hit = [], 0, set()
+    for rel, full in targets:
+        if name_rx and not name_rx.match(rel):
+            continue
+        try:
+            if full.stat().st_size > MAX_SEARCH_BYTES:
+                continue
+            data = full.read_bytes()
+        except OSError:
+            continue
+        if b"\x00" in data[:4096]:
+            continue
+        for n, line in enumerate(data.decode("utf-8", errors="replace").splitlines(), 1):
+            if rx.search(line):
+                total += 1
+                files_hit.add(rel)
+                if len(hits) < limit:
+                    text = line.strip()
+                    hits.append(f"{rel}:{n}: {text[:200]}{'…' if len(text) > 200 else ''}")
+    if not hits:
+        return ToolResult(True, f"No matches for {query!r}.")
+    summary = f"{total} matches in {len(files_hit)} files"
+    if total > limit:
+        summary += f" (showing the first {limit})"
+    return ToolResult(True, "\n".join(hits) + "\n" + summary)
 
 
 def list_dir(ctx: ToolContext, args: dict) -> ToolResult:
@@ -452,9 +637,37 @@ def build_tools(ctx: ToolContext) -> list[Tool]:
              _schema({"command": {"type": "string"},
                       "timeout": {"type": "integer", "description": "seconds, default 120"}}, ["command"]),
              bind(run_command), "terminal"),
-        Tool("read_file", "Read a text file. Relative paths are relative to the workspace.",
-             _schema({"path": {"type": "string"}, "max_chars": {"type": "integer"}}, ["path"]),
+        Tool("read_file",
+             "Read a file. Relative paths are relative to the workspace. Also reads documents as text: "
+             "PDF, Word (.docx), PowerPoint (.pptx) and Excel (.xlsx).",
+             _schema({"path": {"type": "string"},
+                      "offset": {"type": "integer", "description": "text files: first line to return (1-based)"},
+                      "pages": {"type": "string", "description": "PDFs: a page or range, e.g. '3' or '2-5'"},
+                      "max_chars": {"type": "integer", "description": "default 20000"}}, ["path"]),
              bind(read_file), "filesystem"),
+        Tool("edit_file",
+             "Change part of a text file by replacing old_text with new_text. old_text must match the file exactly "
+             "(copy it from read_file) and appear once, unless replace_all is set. Prefer this to rewriting a whole file.",
+             _schema({"path": {"type": "string"}, "old_text": {"type": "string"}, "new_text": {"type": "string"},
+                      "replace_all": {"type": "boolean"}}, ["path", "old_text", "new_text"]),
+             bind(edit_file), "filesystem"),
+        Tool("find_files",
+             "Find files by name with a glob pattern, newest first. '*.py' matches at any depth; "
+             "'src/**/*.ts' matches under src. Skips .git, node_modules, virtual environments and caches.",
+             _schema({"pattern": {"type": "string"},
+                      "path": {"type": "string", "description": "folder to search, default: workspace root"},
+                      "max_results": {"type": "integer", "description": "default 100"}}, ["pattern"]),
+             bind(find_files), "filesystem"),
+        Tool("search_files",
+             "Search inside text files. Returns path:line: text for each matching line. "
+             "query is exact text unless regex is true.",
+             _schema({"query": {"type": "string"},
+                      "path": {"type": "string", "description": "folder or file, default: workspace root"},
+                      "glob": {"type": "string", "description": "only files matching this, e.g. '*.py'"},
+                      "regex": {"type": "boolean", "description": "treat query as a Python regular expression"},
+                      "ignore_case": {"type": "boolean"},
+                      "max_results": {"type": "integer", "description": "default 100"}}, ["query"]),
+             bind(search_files), "filesystem"),
         Tool("write_file", "Write a text file (creates parent folders). Set append to add to the end.",
              _schema({"path": {"type": "string"}, "content": {"type": "string"},
                       "append": {"type": "boolean"}}, ["path", "content"]),
