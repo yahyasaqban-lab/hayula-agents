@@ -23,7 +23,9 @@
   <nav class="tabs">
     <button class="tab active" data-tab="run" data-i18n="tab_run"></button>
     <button class="tab" data-tab="history" data-i18n="tab_history"></button>
+    <button class="tab" data-tab="files" data-i18n="tab_files"></button>
     <button class="tab" data-tab="memory" data-i18n="tab_memory"></button>
+    <button class="tab" data-tab="skills" data-i18n="tab_skills"></button>
     <button class="tab" data-tab="settings" data-i18n="tab_settings"></button>
   </nav>
 
@@ -31,7 +33,10 @@
     <div class="card">
       <label class="card-title" for="taskInput" data-i18n="new_task"></label>
       <textarea id="taskInput" rows="3" data-i18n-placeholder="task_placeholder"></textarea>
+      <div id="attachList" class="chips"></div>
       <div class="row-inline">
+        <input id="attachInput" type="file" multiple class="hidden">
+        <button id="attachBtn" class="ghost small" type="button" data-i18n="attach"></button>
         <label class="check"><input type="checkbox" id="planMode"> <span data-i18n="plan_mode"></span></label>
         <span class="spacer"></span>
         <button id="cancelBtn" class="ghost hidden" type="button" data-i18n="cancel"></button>
@@ -53,6 +58,36 @@
     <div class="card">
       <div class="card-title" id="historyTitle"></div>
       <div id="historyLog" class="log"></div>
+    </div>
+  </section>
+
+  <section id="tab-files" class="tab-content">
+    <div class="card" id="filesCard">
+      <div class="card-title"><span data-i18n="workspace_files"></span>
+        <span class="row-inline tight">
+          <input id="uploadInput" type="file" multiple class="hidden">
+          <button id="uploadBtn" class="primary small" type="button" data-i18n="upload"></button>
+          <button id="refreshFiles" class="ghost small" type="button" data-i18n="refresh"></button>
+        </span></div>
+      <div id="filesPath" class="crumbs"></div>
+      <p class="muted" data-i18n="drop_hint"></p>
+      <p id="filesMsg" class="muted bidi"></p>
+      <ul id="fileList" class="list files"></ul>
+    </div>
+  </section>
+
+  <section id="tab-skills" class="tab-content">
+    <div class="card">
+      <div class="card-title"><span data-i18n="tab_skills"></span>
+        <button id="refreshSkills" class="ghost small" type="button" data-i18n="refresh"></button></div>
+      <p class="muted" data-i18n="skills_hint"></p>
+      <p id="skillsDir" class="muted ltr"></p>
+      <ul id="skillList" class="list"></ul>
+    </div>
+    <div class="card hidden" id="skillCard">
+      <div class="card-title" id="skillTitle"></div>
+      <p id="skillMeta" class="muted bidi"></p>
+      <pre id="skillBody" class="doc"></pre>
     </div>
   </section>
 

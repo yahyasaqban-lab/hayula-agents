@@ -28,7 +28,7 @@
 | 💾 **Memory** | SQLite full-text memory (Arabic included); relevant memories are recalled at the start of each run |
 | 🧩 **MCP** | Use tools from any [MCP](https://modelcontextprotocol.io) server (stdio or HTTP) — including one-command integration with `uta integrate` |
 | 📊 **Run history** | Every run is saved as a JSONL trace; browse it with `hayula runs` or the dashboard |
-| 🖥️ **Dashboard** | Local web UI (Arabic / English): run tasks with a live log, approve commands, browse history and memory, change settings |
+| 🖥️ **Dashboard** | Local web UI (Arabic / English): run tasks with a live log, approve commands, upload and download workspace files, browse history, memory and skills, change settings |
 | 🌍 **Cross-platform** | Windows, macOS, Linux; Python 3.10+ |
 
 ---
@@ -173,6 +173,37 @@ Skills written for Claude, such as those in [anthropics/skills](https://github.c
 > Only install skills you trust: their instructions steer the agent, and their scripts run with your approval settings.
 
 Config: `skills.enabled` (default `true`), `skills.paths` (extra folders, e.g. a shared team folder), `skills.disabled` (names to hide). In the Docker sandbox, skill folders are mounted read-only at `/skills/`.
+
+### Dashboard
+
+`hayula dashboard` opens a local web page (Arabic or English) with these tabs:
+
+- **Run**: type a task and watch the live log; approval requests appear as buttons. **📎 Attach files** uploads files to the workspace and tells the agent where they are. A name that is already taken gets a number, e.g. `data (2).csv`.
+- **History**: past runs.
+- **Files**: browse the workspace (`~/hayula-output/`), download what the agent made, and upload files with the button or by dragging them onto the page. Uploads never replace a file without asking. The limit is 200 MB per file.
+- **Memory**: list and search memories.
+- **Skills**: every skill, where it comes from, and its instructions. Read-only; add skills with `hayula skills` or by asking the agent.
+- **Settings**: provider, model, API key, reply language and approval policy.
+
+The Files tab only sees the workspace, even when `safety.allow_outside_workspace` lets the agent go further. Uploaded names are cleaned (folders and characters Windows doesn't allow are removed) and Arabic names are kept.
+
+### Browser automation
+
+To let the agent use a real browser (open pages, click, fill in forms, take screenshots), add Microsoft's [Playwright MCP](https://github.com/microsoft/playwright-mcp) server. It needs [Node.js](https://nodejs.org) and the `mcp` extra (`pip install "hayula-agents[mcp]"`, or `HAYULA_EXTRAS=mcp` when installing):
+
+```yaml
+mcp:
+  servers:
+    browser:
+      command: npx
+      args: ["-y", "@playwright/mcp@latest", "--headless", "--isolated"]
+```
+
+`--isolated` starts each session with an empty browser profile, so the agent isn't signed in to your accounts; `--headless` hides the window (leave it out to watch). To keep the browser on certain sites, add `"--allowed-origins", "https://example.com;https://docs.example.com"`. The first run downloads the server; if it says a browser is missing, run `npx playwright install chromium` once.
+
+> MCP tools don't go through the command checks under `safety.approval: ask`. If the agent should ask before each browser action (clicks, form submissions), use `safety.approval: always`. Web pages can contain text written to steer the agent, so don't give it a browser that is signed in to accounts you care about.
+
+For reading pages, the built-in `web_fetch` tool is enough; with the `browser` extra it renders JavaScript-heavy pages first.
 
 ### Approvals
 

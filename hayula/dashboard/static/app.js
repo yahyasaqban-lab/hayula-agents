@@ -27,7 +27,13 @@ const I18N = {
     step: 'الخطوة', approve: 'سماح', deny: 'رفض', approval_needed: 'يحتاج موافقتك',
     approved: 'تمت الموافقة', denied: 'تم الرفض', status_ok: '🟢 جاهز', status_nokey: '🟡 بدون مفتاح',
     running: 'يعمل…', compacted: 'تم ضغط السياق', fallback: 'تحويل للنموذج الاحتياطي', plan: 'الخطة',
-    result: 'النتيجة', no_runs: 'لا يوجد تشغيلات بعد.'
+    result: 'النتيجة', no_runs: 'لا يوجد تشغيلات بعد.',
+    tab_files: 'الملفات', tab_skills: 'المهارات', workspace_files: 'ملفات مساحة العمل', upload: 'رفع ملفات',
+    download: 'تنزيل', drop_hint: 'أو اسحب الملفات وأفلتها هنا. الوكيل يرى كل ما في مساحة العمل.',
+    empty_folder: 'المجلد فارغ.', uploading: 'جارٍ الرفع…', uploaded: 'تم الرفع:', exists_overwrite: 'الملف موجود. استبداله؟',
+    attach: '📎 إرفاق ملفات', attached: 'الملفات المرفقة (في مساحة العمل):',
+    skills_hint: 'المهارات تعليمات يحمّلها الوكيل عندما تناسب المهمة. أضف مهاراتك في هذا المجلد، أو اطلب من الوكيل: «اصنع مهارة لـ…».',
+    no_skills: 'لا توجد مهارات.', skills_off: 'المهارات متوقفة (skills.enabled: false).', skill_files: 'ملفات'
   },
   en: {
     auth_error: 'Missing or wrong access token. Open the link printed in the terminal by `hayula dashboard`.',
@@ -44,7 +50,13 @@ const I18N = {
     step: 'Step', approve: 'Allow', deny: 'Deny', approval_needed: 'Needs your approval',
     approved: 'Approved', denied: 'Denied', status_ok: '🟢 Ready', status_nokey: '🟡 No key',
     running: 'running…', compacted: 'Context compacted', fallback: 'Switched to fallback model', plan: 'Plan',
-    result: 'Result', no_runs: 'No runs yet.'
+    result: 'Result', no_runs: 'No runs yet.',
+    tab_files: 'Files', tab_skills: 'Skills', workspace_files: 'Workspace files', upload: 'Upload files',
+    download: 'Download', drop_hint: 'Or drag and drop files here. The agent can see everything in the workspace.',
+    empty_folder: 'This folder is empty.', uploading: 'Uploading…', uploaded: 'Uploaded:', exists_overwrite: 'This file exists. Replace it?',
+    attach: '📎 Attach files', attached: 'Attached files (in the workspace):',
+    skills_hint: 'Skills are instructions the agent loads when a task matches. Add your own in this folder, or ask the agent: "make a skill for…".',
+    no_skills: 'No skills.', skills_off: 'Skills are turned off (skills.enabled: false).', skill_files: 'files'
   }
 }
 let LANG = localStorage.getItem('hayula_lang') || 'ar'
@@ -171,7 +183,9 @@ async function startRun () {
   const cancelBtn = document.getElementById('cancelBtn')
   runBtn.disabled = true
   try {
-    const { run_id: runId } = await api('/runs', { task, plan: document.getElementById('planMode').checked })
+    const { run_id: runId } = await api('/runs', { task: taskWithAttachments(task), plan: document.getElementById('planMode').checked })
+    attached.length = 0
+    document.getElementById('attachList').replaceChildren()
     currentRun = runId
     cancelBtn.classList.remove('hidden')
     document.getElementById('runStatus').textContent = t('running')
@@ -187,6 +201,129 @@ async function startRun () {
     currentRun = null
     refreshStatus()
   }
+}
+
+// ---- files ----
+const fmtSize = (n) => n == null ? '' : n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(1) + ' KB' : (n / 1048576).toFixed(1) + ' MB'
+
+async function uploadFile (file, folder, overwrite = false, rename = false) {
+  const q = `?path=${encodeURIComponent(folder || '')}&name=${encodeURIComponent(file.name)}&overwrite=${overwrite ? 1 : 0}&rename=${rename ? 1 : 0}`
+  const r = await fetch('/api/files/upload' + q, {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + TOKEN, 'Content-Type': 'application/octet-stream' },
+    body: file
+  })
+  const data = await r.json().catch(() => ({}))
+  if (r.status === 409 && !overwrite && confirm(`${t('exists_overwrite')}\n${data.path}`)) return uploadFile(file, folder, true)
+  if (!r.ok) throw new Error(`${file.name}: ${data.error || 'HTTP ' + r.status}`)
+  return data.path
+}
+
+async function uploadMany (files, folder, msgEl, rename = false) {
+  const done = []
+  msgEl.textContent = t('uploading')
+  for (const f of files) {
+    try { done.push(await uploadFile(f, folder, false, rename)) } catch (e) { msgEl.textContent = '❌ ' + e.message; return done }
+  }
+  msgEl.textContent = done.length ? `${t('uploaded')} ${done.join(', ')}` : ''
+  return done
+}
+
+async function downloadFile (rel) {
+  const r = await fetch('/api/files/download?path=' + encodeURIComponent(rel), { headers: { Authorization: 'Bearer ' + TOKEN } })
+  if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(d.error || 'HTTP ' + r.status) }
+  const url = URL.createObjectURL(await r.blob())
+  const a = el('a')
+  a.href = url
+  a.download = rel.split('/').pop()
+  document.body.append(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 60000)
+}
+
+let filesFolder = ''
+async function loadFiles (folder = filesFolder) {
+  const msg = document.getElementById('filesMsg')
+  let data
+  try { data = await api('/files?path=' + encodeURIComponent(folder)) } catch (e) { msg.textContent = '❌ ' + e.message; return }
+  filesFolder = data.path
+  const crumbs = document.getElementById('filesPath')
+  crumbs.replaceChildren()
+  const parts = data.path ? data.path.split('/') : []
+  const root = el('a', '', '🏠 ' + data.root.split(/[\\/]/).pop())
+  root.onclick = () => loadFiles('')
+  crumbs.append(root)
+  parts.forEach((p, i) => {
+    const a = el('a', 'bidi', p)
+    a.onclick = () => loadFiles(parts.slice(0, i + 1).join('/'))
+    crumbs.append(el('span', 'muted', '/'), a)
+  })
+  const list = document.getElementById('fileList')
+  list.replaceChildren()
+  if (!data.entries.length) list.append(el('li', 'muted', t('empty_folder')))
+  for (const e of data.entries) {
+    const rel = (data.path ? data.path + '/' : '') + e.name
+    const li = el('li', e.dir ? 'dir' : '')
+    const name = el('span', 'name')
+    name.append(el('span', '', e.dir ? '📁 ' : '📄 '), el('span', 'bidi', e.name))
+    li.append(name, el('span', 'size ltr', fmtSize(e.size)))
+    if (e.dir) {
+      name.onclick = () => loadFiles(rel)
+    } else {
+      const b = el('button', 'ghost small', t('download'))
+      b.onclick = () => downloadFile(rel).catch(err => { msg.textContent = '❌ ' + err.message })
+      li.append(b)
+    }
+    list.append(li)
+  }
+}
+
+// ---- attachments on the run tab ----
+const attached = []
+async function attachFiles (files) {
+  const box = document.getElementById('attachList')
+  const msg = el('span', 'muted bidi')
+  box.append(msg)
+  // never ask here: a name that already exists gets a new one, e.g. "data (2).csv"
+  const paths = await uploadMany(files, '', msg, true)
+  for (const p of paths) if (!attached.includes(p)) attached.push(p)
+  const chips = attached.map(p => el('span', 'chip bidi', '📎 ' + p))
+  if (msg.textContent.startsWith('❌')) chips.push(msg)
+  box.replaceChildren(...chips)
+}
+
+function taskWithAttachments (task) {
+  return attached.length ? `${task}\n\n${t('attached')} ${attached.join(', ')}` : task
+}
+
+// ---- skills tab ----
+async function loadSkills () {
+  const data = await api('/skills').catch(() => null)
+  const list = document.getElementById('skillList')
+  list.replaceChildren()
+  if (!data) return
+  document.getElementById('skillsDir').textContent = '📁 ' + data.user_dir
+  if (!data.enabled) list.append(el('li', 'muted', t('skills_off')))
+  if (!data.skills.length) list.append(el('li', 'muted', t('no_skills')))
+  for (const s of data.skills) {
+    const li = el('li')
+    const title = el('div')
+    title.append(el('strong', '', s.name), el('span', 'src', s.source))
+    li.append(title, el('div', 'muted bidi', s.description))
+    li.onclick = () => showSkill(s.name)
+    list.append(li)
+  }
+  for (const p of data.problems || []) list.append(el('li', 'muted', '⚠ ' + p))
+}
+
+async function showSkill (name) {
+  const s = await api('/skills/' + encodeURIComponent(name)).catch(() => null)
+  if (!s) return
+  document.getElementById('skillCard').classList.remove('hidden')
+  document.getElementById('skillTitle').textContent = `${s.name} · ${s.source}`
+  document.getElementById('skillMeta').textContent = s.description + (s.files.length ? ` · ${s.files.length} ${t('skill_files')}: ${s.files.slice(0, 20).join(', ')}` : '')
+  document.getElementById('skillBody').textContent = s.instructions
 }
 
 // ---- history tab ----
@@ -287,6 +424,8 @@ document.addEventListener('DOMContentLoaded', () => {
       document.getElementById('tab-' + btn.dataset.tab).classList.add('active')
       if (btn.dataset.tab === 'history') loadRuns()
       if (btn.dataset.tab === 'memory') loadMemory()
+      if (btn.dataset.tab === 'files') loadFiles()
+      if (btn.dataset.tab === 'skills') loadSkills()
       if (btn.dataset.tab === 'settings') loadSettings()
     }
   })
@@ -298,6 +437,27 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('refreshRuns').onclick = loadRuns
   document.getElementById('memorySearch').onclick = loadMemory
   document.getElementById('saveSettings').onclick = saveSettings
+  document.getElementById('refreshFiles').onclick = () => loadFiles()
+  document.getElementById('refreshSkills').onclick = loadSkills
+  const uploadInput = document.getElementById('uploadInput')
+  document.getElementById('uploadBtn').onclick = () => uploadInput.click()
+  uploadInput.onchange = async () => {
+    await uploadMany([...uploadInput.files], filesFolder, document.getElementById('filesMsg'))
+    uploadInput.value = ''
+    loadFiles()
+  }
+  const card = document.getElementById('filesCard')
+  card.addEventListener('dragover', e => { e.preventDefault(); card.classList.add('dragging') })
+  card.addEventListener('dragleave', () => card.classList.remove('dragging'))
+  card.addEventListener('drop', async e => {
+    e.preventDefault()
+    card.classList.remove('dragging')
+    await uploadMany([...e.dataTransfer.files], filesFolder, document.getElementById('filesMsg'))
+    loadFiles()
+  })
+  const attachInput = document.getElementById('attachInput')
+  document.getElementById('attachBtn').onclick = () => attachInput.click()
+  attachInput.onchange = async () => { await attachFiles([...attachInput.files]); attachInput.value = '' }
   document.getElementById('setProvider').onchange = (e) => {
     const p = PROVIDERS[e.target.value]
     document.getElementById('setModel').value = p ? p.model : ''

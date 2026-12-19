@@ -48,3 +48,20 @@ button.deny{background:#ff4757;border:none;color:#fff}
 code.block{display:block;direction:ltr;text-align:left;background:#0d0d14;padding:8px 10px;border-radius:8px;margin-top:6px;font-size:.8rem}
 .hidden{display:none!important}
 [dir=ltr] .tab-content,[dir=ltr] .card{text-align:left}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{font-size:.75rem;padding:2px 10px;border-radius:12px;background:#1a1a2e;border:1px solid #2a2a40;color:#ccc}
+.row-inline.tight{margin-top:0;gap:6px}
+.crumbs{display:flex;flex-wrap:wrap;gap:4px;font-size:.85rem;margin-bottom:6px;direction:ltr;justify-content:flex-start}
+.crumbs a{color:#64FFDA;cursor:pointer;text-decoration:none}
+.list.files li{display:flex;align-items:center;gap:10px;cursor:default}
+.list.files li .name{flex:1;word-break:break-all}
+.list.files li.dir .name{cursor:pointer;color:#64FFDA}
+.list.files li .size{color:#777;font-size:.75rem;white-space:nowrap}
+#filesCard.dragging{border-color:#64FFDA;background:#0c1a17}
+.src{font-size:.7rem;padding:1px 8px;border-radius:10px;background:#1a1a2e;color:#999;margin-inline-start:6px}
+pre.doc{white-space:pre-wrap;word-break:break-word;font-family:ui-monospace,Menlo,monospace;font-size:.8rem;background:#0d0d14;padding:10px;border-radius:8px;max-height:520px;overflow:auto;direction:ltr;text-align:left}
+.ltr{direction:ltr;text-align:left}
+.bidi{unicode-bidi:plaintext}
+.size.ltr{direction:ltr}
+[dir=rtl] .list.files li .name,[dir=rtl] .list li .bidi{text-align:right}
+[dir=ltr] .list.files li .name,[dir=ltr] .list li .bidi{text-align:left}

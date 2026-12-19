@@ -9,6 +9,9 @@ Security model:
 - There is no endpoint that runs arbitrary shell commands; tasks go through the
   agent and its approval policy, and approvals are answered in the dashboard.
 - API keys are write-only: they go to secure storage and are never sent back.
+- File upload/download is limited to the workspace folder (even when the agent is allowed
+  outside it), downloads are always sent as attachments, and uploads never overwrite a
+  file unless asked.
 """
 
 from __future__ import annotations
@@ -16,6 +19,8 @@ from __future__ import annotations
 import copy
 import hmac
 import json
+import os
+import re
 import secrets
 import sys
 import threading
@@ -25,10 +30,10 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Callable
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, quote, urlparse
 
 from hayula import __version__
-from hayula.config import PROVIDERS, hayula_home, load_config, read_raw, resolve_model, save_config
+from hayula.config import PROVIDERS, hayula_home, load_config, read_raw, resolve_model, save_config, workspace_path
 from hayula.safety import POLICIES, Approver
 from hayula.trace import Tracer, list_runs, read_events, runs_dir, valid_run_id
 
@@ -41,6 +46,21 @@ CSP = ("default-src 'self'; script-src 'self'; style-src 'self' https://fonts.go
        "font-src https://fonts.gstatic.com; connect-src 'self'; img-src 'self' data:; "
        "frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
 MAX_BODY = 1_000_000
+MAX_UPLOAD = 200 * 1024 * 1024
+CHUNK = 1024 * 1024
+WINDOWS_RESERVED = {"con", "prn", "aux", "nul", *(f"com{i}" for i in range(1, 10)), *(f"lpt{i}" for i in range(1, 10))}
+
+
+def safe_filename(name: str) -> str:
+    """A bare file name from whatever the browser sent: no folders, control characters or reserved names."""
+    name = re.split(r"[\\/]", str(name))[-1]
+    name = "".join(ch for ch in name if ch >= " " and ch not in '<>:"|?*').strip().rstrip(". ")
+    if not name or name in (".", "..") or name.split(".")[0].lower() in WINDOWS_RESERVED:
+        raise ValueError("invalid file name")
+    if len(name.encode("utf-8")) > 200:
+        stem, dot, ext = name.rpartition(".")
+        name = (stem if dot else name)[:100] + (dot + ext[:20] if dot else "")
+    return name
 
 
 class DashboardApprover(Approver):
@@ -176,6 +196,89 @@ class Dashboard:
         live.thread.start()
         return tracer.run_id
 
+    # -- workspace files ------------------------------------------------------
+
+    def workspace(self):
+        from hayula.tools import Workspace
+
+        cfg, _ = self.config()
+        return Workspace(workspace_path(cfg), allow_outside=False)
+
+    def list_files(self, rel: str) -> dict:
+        ws = self.workspace()
+        folder = ws.resolve(rel or ".")
+        if not folder.is_dir():
+            raise FileNotFoundError(rel)
+        entries = []
+        for item in folder.iterdir():
+            if item.name.startswith(".hayula") or item.name == ".DS_Store":
+                continue
+            try:
+                st = item.stat()
+                ws.resolve(str(item))  # skip links that point outside the workspace
+            except (OSError, PermissionError):
+                continue
+            entries.append({"name": item.name, "dir": item.is_dir(), "size": None if item.is_dir() else st.st_size,
+                            "modified": st.st_mtime})
+        entries.sort(key=lambda e: (not e["dir"], e["name"].lower()))
+        return {"root": str(ws.root), "path": ws.display(folder) if folder != ws.root else "", "entries": entries[:2000]}
+
+    def file_for_download(self, rel: str) -> Path:
+        p = self.workspace().resolve(rel)
+        if not p.is_file():
+            raise FileNotFoundError(rel)
+        return p
+
+    def save_upload(self, folder_rel: str, name: str, stream, length: int, overwrite: bool, rename: bool = False) -> dict:
+        ws = self.workspace()
+        folder = ws.resolve(folder_rel or ".")
+        folder.mkdir(parents=True, exist_ok=True)
+        target = ws.resolve(str(folder / safe_filename(name)))
+        if target.exists() and rename and not overwrite:
+            stem, suffix, n = target.stem, target.suffix, 2
+            while target.exists():
+                target = target.with_name(f"{stem} ({n}){suffix}")
+                n += 1
+        if target.exists() and not overwrite:
+            raise FileExistsError(ws.display(target))
+        tmp = target.with_name(f".hayula-upload-{secrets.token_hex(4)}-{target.name}")
+        remaining = length
+        try:
+            with open(tmp, "wb") as f:
+                while remaining > 0:
+                    chunk = stream.read(min(CHUNK, remaining))
+                    if not chunk:
+                        raise ValueError("upload ended early")
+                    f.write(chunk)
+                    remaining -= len(chunk)
+            os.replace(tmp, target)
+        finally:
+            if tmp.exists():
+                tmp.unlink()
+        return {"ok": True, "path": ws.display(target), "size": length}
+
+    # -- skills -------------------------------------------------------------
+
+    def skills(self) -> dict:
+        from hayula.skills import SkillRegistry, user_skills_dir
+
+        cfg, _ = self.config()
+        enabled = (cfg.get("skills") or {}).get("enabled", True)
+        reg = SkillRegistry.from_config(cfg)
+        return {"enabled": enabled, "user_dir": str(user_skills_dir()), "problems": reg.problems,
+                "skills": [{"name": s.name, "description": s.description, "source": s.source, "files": len(s.files())}
+                           for s in sorted(reg.skills.values(), key=lambda s: s.name)]}
+
+    def skill(self, name: str) -> dict:
+        from hayula.skills import SkillRegistry
+
+        cfg, _ = self.config()
+        s = SkillRegistry.from_config(cfg).get(name)
+        if s is None:
+            raise FileNotFoundError(name)
+        return {"name": s.name, "description": s.description, "source": s.source, "path": str(s.path),
+                "files": s.files(), "instructions": s.instructions()}
+
     def status(self) -> dict:
         from hayula.keystore import has_api_key
 
@@ -270,6 +373,10 @@ def make_handler(app: Dashboard):
                 return
             url = urlparse(self.path)
             path = url.path
+            if path == "/favicon.ico":
+                self.send_response(204)
+                self.end_headers()
+                return
             if path in STATIC_FILES:
                 name, ctype = STATIC_FILES[path]
                 body = (STATIC_DIR / name).read_bytes()
@@ -288,6 +395,23 @@ def make_handler(app: Dashboard):
                 after = int((parse_qs(url.query).get("after") or ["0"])[0] or 0)
                 follow = (parse_qs(url.query).get("follow") or ["1"])[0] == "1"
                 self._stream_events(run_id, after, follow)
+            elif path == "/api/files":
+                rel = (parse_qs(url.query).get("path") or [""])[0]
+                try:
+                    self._json(app.list_files(rel))
+                except PermissionError:
+                    self._json({"error": "outside the workspace"}, 403)
+                except (FileNotFoundError, NotADirectoryError):
+                    self._json({"error": "folder not found"}, 404)
+            elif path == "/api/files/download":
+                self._download((parse_qs(url.query).get("path") or [""])[0])
+            elif path == "/api/skills":
+                self._json(app.skills())
+            elif path.startswith("/api/skills/"):
+                try:
+                    self._json(app.skill(path.rsplit("/", 1)[1]))
+                except FileNotFoundError:
+                    self._json({"error": "skill not found"}, 404)
             elif path == "/api/memory":
                 from hayula.memory import open_store
 
@@ -301,6 +425,53 @@ def make_handler(app: Dashboard):
                 self._json({"memories": rows})
             else:
                 self._json({"error": "not found"}, 404)
+
+        def _download(self, rel: str):
+            try:
+                p = app.file_for_download(rel)
+            except PermissionError:
+                return self._json({"error": "outside the workspace"}, 403)
+            except (FileNotFoundError, IsADirectoryError, NotADirectoryError):
+                return self._json({"error": "file not found"}, 404)
+            size = p.stat().st_size
+            ascii_name = "".join(ch if 32 <= ord(ch) < 127 and ch not in '"\\' else "_" for ch in p.name)
+            self.send_response(200)
+            self.send_header("Content-Type", "application/octet-stream")
+            self.send_header("Content-Length", str(size))
+            self.send_header("Content-Disposition", f"attachment; filename=\"{ascii_name}\"; filename*=UTF-8''{quote(p.name)}")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Content-Security-Policy", "default-src 'none'; sandbox")
+            self.end_headers()
+            try:
+                with open(p, "rb") as f:
+                    while chunk := f.read(CHUNK):
+                        self.wfile.write(chunk)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+
+        def _upload(self, url):
+            q = parse_qs(url.query)
+            try:
+                length = int(self.headers.get("Content-Length") or -1)
+            except ValueError:
+                length = -1
+            if length < 0:
+                return self._json({"error": "Content-Length required"}, 411)
+            if length > MAX_UPLOAD:
+                return self._json({"error": f"file is larger than {MAX_UPLOAD // (1024 * 1024)} MB"}, 413)
+            if not (self.headers.get("Content-Type") or "").startswith("application/octet-stream"):
+                return self._json({"error": "expected application/octet-stream"}, 415)
+            try:
+                result = app.save_upload((q.get("path") or [""])[0], (q.get("name") or [""])[0], self.rfile, length,
+                                         (q.get("overwrite") or ["0"])[0] == "1", (q.get("rename") or ["0"])[0] == "1")
+            except PermissionError:
+                return self._json({"error": "outside the workspace"}, 403)
+            except FileExistsError as e:
+                return self._json({"error": "a file with this name already exists", "path": str(e)}, 409)
+            except ValueError as e:
+                return self._json({"error": str(e)}, 400)
+            self._json(result)
 
         def _stream_events(self, run_id: str, after: int, follow: bool):
             path = runs_dir() / f"{run_id}.jsonl"
@@ -329,7 +500,10 @@ def make_handler(app: Dashboard):
         def do_POST(self):
             if not self._guard():
                 return
-            path = urlparse(self.path).path
+            url = urlparse(self.path)
+            path = url.path
+            if path == "/api/files/upload":
+                return self._upload(url)  # raw body, not JSON
             try:
                 data = self._body()
             except (ValueError, json.JSONDecodeError) as e:
