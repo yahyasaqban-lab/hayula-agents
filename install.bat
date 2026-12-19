@@ -6,7 +6,7 @@
 ::
 :: From a clone: double-click install.bat
 :: Optional settings:
-::   set HAYULA_REF=v3.1.0
+::   set HAYULA_REF=v3.2.0
 ::   set HAYULA_SHA256=<checksum from the release page>
 ::   set HAYULA_EXTRAS=mcp,keyring
 ::   set HAYULA_NO_SETUP=1     (don't start the setup wizard at the end)
@@ -14,7 +14,7 @@ setlocal enabledelayedexpansion
 chcp 65001 >nul
 title Hayula Agents
 
-if "%HAYULA_REF%"=="" set "HAYULA_REF=v3.1.0"
+if "%HAYULA_REF%"=="" set "HAYULA_REF=v3.2.0"
 if "%HAYULA_REPO_URL%"=="" set "HAYULA_REPO_URL=https://github.com/yahyasaqban-lab/hayula-agents"
 if "%HAYULA_HOME%"=="" set "HAYULA_HOME=%USERPROFILE%\hayula-agents"
 set "INSTALL_DIR=%HAYULA_HOME%"

@@ -6,7 +6,7 @@
 # Without a clone:   download this file, then:  HAYULA_SHA256=<checksum> bash install.sh
 #
 # Options (environment variables):
-#   HAYULA_REF       release tag to install (default: v3.1.0)
+#   HAYULA_REF       release tag to install (default: v3.2.0)
 #   HAYULA_SHA256    expected SHA-256 of the release archive (strongly recommended)
 #   HAYULA_EXTRAS    optional extras, e.g. "mcp,browser,keyring"
 #   HAYULA_HOME      install folder (default: ~/hayula-agents)
@@ -19,7 +19,7 @@ ok()   { echo -e "  ${GREEN}✓${NC} $*"; }
 warn() { echo -e "  ${YELLOW}⚠${NC} $*"; }
 die()  { echo -e "  ${RED}✗${NC} $*" >&2; exit 1; }
 
-HAYULA_REF="${HAYULA_REF:-v3.1.0}"
+HAYULA_REF="${HAYULA_REF:-v3.2.0}"
 HAYULA_REPO_URL="${HAYULA_REPO_URL:-https://github.com/yahyasaqban-lab/hayula-agents}"
 INSTALL_DIR="${HAYULA_HOME:-$HOME/hayula-agents}"
 EXTRAS="${HAYULA_EXTRAS:-}"

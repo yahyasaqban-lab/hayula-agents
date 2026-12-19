@@ -92,7 +92,7 @@ cd hayula-agents
 **مع التحقق من checksum:** خذ قيمة SHA-256 الخاصة بـ Windows من [ملاحظات الإصدار](https://github.com/yahyasaqban-lab/hayula-agents/releases/latest)، ثم في CMD:
 
 ```bat
-curl.exe -fsSLO https://raw.githubusercontent.com/yahyasaqban-lab/hayula-agents/v3.1.0/install.bat
+curl.exe -fsSLO https://raw.githubusercontent.com/yahyasaqban-lab/hayula-agents/v3.2.0/install.bat
 set HAYULA_SHA256=<checksum>
 install.bat
 ```
@@ -145,7 +145,7 @@ hayula --provider omlx "Summarise report.pdf"                 # local oMLX serve
 hayula dashboard          # web UI at http://127.0.0.1:5050 (opens with a one-time token)
 hayula runs               # past runs;   hayula runs <id>   to replay one
 hayula memory search btc  # memory:      list | search | add | forget
-hayula update --ref v3.1.0 --sha256 <checksum>
+hayula update --ref v3.2.0 --sha256 <checksum>
 ```
 
 `python hayula_agents.py "task"` still works from a clone.

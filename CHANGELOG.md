@@ -5,6 +5,8 @@ Versions follow [Semantic Versioning](https://semver.org/) from 3.0.0 onward.
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-12-19
+
 ### Added
 - **Skills**: folders with a `SKILL.md` (name, description, instructions, optional scripts and files), in the same format as Claude's skills. Only names and descriptions are in the prompt; `use_skill` loads a skill's instructions or one of its files, and `save_skill` writes a new skill to `~/hayula-agents/skills/` after asking.
 - Built-in skills: `deep-research`, `diagrams`, `skill-creator`.
@@ -112,7 +114,8 @@ Released from `main` without version tags.
 ## [1.0.0] - 2026-05-08
 - First version, as **Dragon Agent**: a general-purpose AI agent for Windows and Linux.
 
-[Unreleased]: https://github.com/yahyasaqban-lab/hayula-agents/compare/v3.1.0...HEAD
+[Unreleased]: https://github.com/yahyasaqban-lab/hayula-agents/compare/v3.2.0...HEAD
+[3.2.0]: https://github.com/yahyasaqban-lab/hayula-agents/compare/v3.1.0...v3.2.0
 [3.1.0]: https://github.com/yahyasaqban-lab/hayula-agents/compare/v3.0.1...v3.1.0
 [3.0.1]: https://github.com/yahyasaqban-lab/hayula-agents/releases/tag/v3.0.1
 [3.0.0]: https://github.com/yahyasaqban-lab/hayula-agents/releases/tag/v3.0.0
