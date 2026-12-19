@@ -37,7 +37,7 @@ if not defined PY (
     goto :fail
   )
   echo  Python not found - installing Python 3.12 ^(this takes a minute^)...
-  winget install -e --id Python.Python.3.12 --scope user --silent --accept-package-agreements --accept-source-agreements
+  winget install -e --id Python.Python.3.12 --source winget --scope user --silent --accept-package-agreements --accept-source-agreements
   call :refreshpath
   call :findpy
 )
@@ -78,10 +78,10 @@ if exist "%~dp0pyproject.toml" (
 echo  [3/5] Installing packages ^(this takes a minute^)...
 if not exist "%INSTALL_DIR%" mkdir "%INSTALL_DIR%"
 %PY% -m venv "%INSTALL_DIR%\venv" || ( echo  Could not create the virtual environment. & goto :fail )
-"%INSTALL_DIR%\venv\Scripts\python.exe" -m pip install --upgrade pip -q
+"%INSTALL_DIR%\venv\Scripts\python.exe" -m pip install --disable-pip-version-check --upgrade pip -q
 set "SPEC=!SRC!"
 if not "%HAYULA_EXTRAS%"=="" set "SPEC=!SRC![%HAYULA_EXTRAS%]"
-"%INSTALL_DIR%\venv\Scripts\python.exe" -m pip install -q --upgrade "!SPEC!" || ( echo  pip install failed. & goto :fail )
+"%INSTALL_DIR%\venv\Scripts\python.exe" -m pip install --disable-pip-version-check --upgrade "!SPEC!" || ( echo  pip install failed. & goto :fail )
 echo  OK  Installed
 
 :: [4/5] hayula command on PATH
