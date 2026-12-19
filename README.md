@@ -1,3 +1,8 @@
+[![CI](https://github.com/yahyasaqban-lab/hayula-agents/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/yahyasaqban-lab/hayula-agents/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/yahyasaqban-lab/hayula-agents)](https://github.com/yahyasaqban-lab/hayula-agents/releases/latest)
+![Python](https://img.shields.io/badge/python-3.10%2B-blue)
+![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![HayulaLab](https://img.shields.io/badge/HayulaLab-Arabic_AI-orange)](https://github.com/HayulaLab)
 
 # 🐉 Hayula Agents
@@ -5,6 +10,8 @@
 **An autonomous, Arabic-first AI agent.** Give it a task in Arabic or English: it searches the web, reads pages, writes files, runs code and shell commands, splits big jobs across parallel sub-agents, and remembers what matters between runs. Part of the [HayulaLab](https://github.com/HayulaLab) ecosystem.
 
 **وكيل ذكاء اصطناعي مستقل يدعم العربية أولاً.** أعطه مهمة بالعربي أو الإنجليزي: يبحث في الويب، يقرأ الصفحات، يكتب الملفات، يشغّل الكود والأوامر، يقسّم المهام الكبيرة على وكلاء فرعيين يعملون بالتوازي، ويتذكر المهم بين المرات.
+
+<p align="center"><img src="docs/dashboard.png" alt="Hayula Agents dashboard (Arabic)" width="800"></p>
 
 ---
 
@@ -230,6 +237,10 @@ hayula/
 - The dashboard listens on `127.0.0.1` only and needs the token printed when it starts. It checks the `Host` header (DNS-rebinding protection), sends no CORS headers, and has no endpoint for arbitrary shell commands.
 - The agent can run commands on your machine. Keep `safety.approval: ask` (the default), or use `sandbox.enabled: true` for untrusted tasks.
 - Content the agent reads from the web can try to steer it (prompt injection). Approvals and the sandbox are your safety net; review what it asks to run.
+
+## 🤝 Contributing
+
+Issues and pull requests are welcome, in Arabic or English. See [CONTRIBUTING.md](CONTRIBUTING.md), and report security issues privately as described in [SECURITY.md](SECURITY.md). Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## 📜 License
 

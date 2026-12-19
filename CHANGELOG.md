@@ -1,0 +1,94 @@
+# Changelog
+
+All notable changes to Hayula Agents. Dates are when the change landed on `main`.
+Versions follow [Semantic Versioning](https://semver.org/) from 3.0.0 onward.
+
+## [Unreleased]
+
+### Added
+- **Uta provider** (`--provider uta`, `localhost:8765/v1`) and Uta in the setup wizard; `uta integrate` registers Uta's tools as an MCP server.
+- **One-command Windows install**: paste one line into Win+R, CMD or PowerShell. The installer installs Python with winget if needed and carries on in the same window, adds `hayula` to the user PATH, creates desktop shortcuts and starts the setup wizard.
+- The installer now runs in CI on Windows (from a clone and as a single downloaded file).
+
+### Changed
+- README: Windows install comes first, with the one command up top; other methods are in collapsible sections. The web setup page (`setup.html`) shows the same command with a copy button.
+- `install.bat` shows pip's progress instead of running silently, and installs Python from the `winget` source only.
+
+### Fixed
+- `install.bat` is stored with CRLF line endings, so `cmd` finds its labels when it is downloaded on its own.
+
+## [3.0.1] - 2026-12-18
+
+### Changed
+- Installers and `hayula update` download releases from GitHub by default instead of git.hayula.xyz. `HAYULA_REPO_URL` still overrides it.
+
+## [3.0.0] - 2026-12-18
+
+A rewrite of the agent as the `hayula` Python package.
+
+### Added
+- Native tool calling through each provider's structured API (no text parsing), with parallel tool calls.
+- Approval policy for risky commands (`ask` / `always` / `never`), plus an optional Docker sandbox.
+- SQLite full-text memory (Arabic included), recalled at the start of each run.
+- MCP client: use tools from any MCP server over stdio or HTTP.
+- JSONL run traces, browsable with `hayula runs` and in the dashboard.
+- Interactive mode keeps the conversation context (`!new` resets it).
+- Fallback model setting.
+- Test suite (scripted fake model, no API key needed) and CI on Linux, macOS and Windows.
+
+### Changed
+- Dashboard rebuilt: listens on `127.0.0.1` only, needs a one-time token, checks the `Host` header and has no shell endpoint.
+- Installers verify release archives against a SHA-256 checksum (`HAYULA_SHA256`) and install into a virtual environment.
+
+### Fixed
+- The text-based tool parser broke on any `)` in arguments; replaced by native tool calling.
+- `write_file` turned line endings into CRLF on Windows; it now writes exactly what it is given.
+- Installer exit status on failure.
+
+### Security
+- The old dashboard allowed remote code execution through its shell endpoint. That endpoint is gone.
+
+## 2.x updates - 2026-07-17 to 2026-07-19
+
+Released from `main` without version tags.
+
+### Added
+- One-command installers for Linux, macOS, WSL (`install.sh`) and Windows (`install.bat`), with desktop shortcuts on Windows.
+- Interactive setup wizard (Arabic and English) with first-run detection and a `--setup` flag.
+- 12 agent specialties and an HTML setup page.
+- Anthropic Claude provider (native API).
+- Local dashboard (`hayula dashboard`, port 5050) with config, setup, tasks and update.
+- `~/.local/bin` added to PATH so `hayula` works directly.
+
+### Fixed
+- Arabic / UTF-8 output and a hang caused by emoji in the Windows console.
+- `install.sh` on systems with PEP 668 (externally managed Python): installs into a venv.
+
+## Rename - 2026-05-30 to 2026-06-13
+
+- Dragon Agent was renamed to **Hayula Agents** and moved under HayulaLab. MIT license added.
+
+## [2.0.0] - 2026-05-08
+
+### Added
+- Multi-agent orchestration: sub-agents, plan mode and automatic context compaction.
+- Ollama support for local models.
+
+## [1.0.3] - 2026-05-08
+### Fixed
+- `DONE` guard to stop loops; cleaner search result URLs.
+
+## [1.0.2] - 2026-05-08
+### Changed
+- Better web search (DuckDuckGo HTML), file writes go to `~/dragon-output`.
+
+## [1.0.1] - 2026-05-08
+### Added
+- Providers: Mistral, OpenAI, OpenRouter, Groq.
+
+## [1.0.0] - 2026-05-08
+- First version, as **Dragon Agent**: a general-purpose AI agent for Windows and Linux.
+
+[Unreleased]: https://github.com/yahyasaqban-lab/hayula-agents/compare/v3.0.1...HEAD
+[3.0.1]: https://github.com/yahyasaqban-lab/hayula-agents/releases/tag/v3.0.1
+[3.0.0]: https://github.com/yahyasaqban-lab/hayula-agents/releases/tag/v3.0.0
