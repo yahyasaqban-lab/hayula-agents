@@ -15,7 +15,7 @@ def isolated_home(tmp_path, monkeypatch):
     monkeypatch.setenv("HAYULA_HOME", str(home))
     monkeypatch.setenv("HAYULA_OUTPUT", str(ws))
     for var in ("ANTHROPIC_API_KEY", "OPENAI_API_KEY", "DEEPSEEK_API_KEY", "OPENROUTER_API_KEY",
-                "GEMINI_API_KEY", "GOOGLE_API_KEY", "HAYULA_CONFIG", "HAYULA_LANG"):
+                "GEMINI_API_KEY", "GOOGLE_API_KEY", "OMLX_API_KEY", "HAYULA_CONFIG", "HAYULA_LANG"):
         monkeypatch.delenv(var, raising=False)
     monkeypatch.chdir(tmp_path)
     import hayula.keystore as s

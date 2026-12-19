@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -117,6 +118,23 @@ def to_openai_tools(tools: list) -> list[dict]:
     ]
 
 
+_THINK = re.compile(r"<think>.*?</think>\s*", re.DOTALL)
+
+
+def strip_thinking(text: str) -> str:
+    """Drop <think>…</think> blocks that local reasoning models (Qwen, DeepSeek) put inside the reply."""
+    return _THINK.sub("", text) if "<think>" in text else text
+
+
+def request_timeout(provider: str, cfg: dict) -> float:
+    """Seconds to wait for one model reply: model.timeout, else 30 min for local servers (models may
+    load on demand and write slowly) and 5 min for cloud APIs."""
+    configured = cfg.get("model", {}).get("timeout")
+    if configured:
+        return float(configured)
+    return 1800.0 if PROVIDERS.get(provider, {}).get("local") else 300.0
+
+
 class OpenAICompatProvider(Provider):
     def __init__(self, key: str, model: str, api_key: str | None, base_url: str | None, cfg: dict):
         super().__init__(model)
@@ -124,7 +142,8 @@ class OpenAICompatProvider(Provider):
 
         self.key = key
         self.cfg = cfg
-        self.client = OpenAI(api_key=api_key or "not-needed", base_url=base_url, max_retries=SDK_RETRIES, timeout=300)
+        self.client = OpenAI(api_key=api_key or "not-needed", base_url=base_url, max_retries=SDK_RETRIES,
+                             timeout=request_timeout(key, cfg))
 
     def chat(self, system, messages, tools):
         import openai
@@ -157,7 +176,7 @@ class OpenAICompatProvider(Provider):
         usage = {}
         if resp.usage:
             usage = {"input_tokens": resp.usage.prompt_tokens, "output_tokens": resp.usage.completion_tokens}
-        return ModelResponse(text=msg.content or "", tool_calls=calls, stop_reason=stop, usage=usage)
+        return ModelResponse(text=strip_thinking(msg.content or ""), tool_calls=calls, stop_reason=stop, usage=usage)
 
 
 # ---------------------------------------------------------------------------
@@ -337,7 +356,9 @@ def build_provider(cfg: dict, on_switch=None) -> Provider:
         fb_provider = fb["provider"].lower()
         fb_model = fb.get("model") or PROVIDERS.get(fb_provider, {}).get("model")
         try:
-            secondary = make_provider(fb_provider, fb_model, {**cfg, "model": {**cfg["model"], "base_url": None}})
+            secondary = make_provider(fb_provider, fb_model,
+                                      {**cfg, "model": {**cfg["model"], "base_url": fb.get("base_url"),
+                                                        "timeout": fb.get("timeout")}})
             return FallbackProvider(primary, secondary, on_switch)
         except ProviderError:
             pass  # fallback not configured with a key; run without it

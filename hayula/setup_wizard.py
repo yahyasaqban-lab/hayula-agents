@@ -44,7 +44,10 @@ PROVIDER_LABELS = {
     "gemini": "Google Gemini",
     "ollama": "Ollama (local, free, private)",
     "uta": "Uta local agent (:8765/v1 — local LLM + 22 coding tools)",
+    "omlx": "oMLX server (Apple Silicon, :8000/v1, needs its API key)",
 }
+
+KEEP_MODEL_KEYS = ("fallback", "max_tokens", "timeout", "temperature", "effort")
 
 TEXT = {
     "en": {
@@ -55,6 +58,7 @@ TEXT = {
         "key": "API key for {p} (input hidden; leave empty to use ${env})",
         "anthropic_key": "Anthropic API key (input hidden; leave empty to use $ANTHROPIC_API_KEY or `ant auth login`)",
         "model": "Model",
+        "url": "Server address",
         "lang": "Reply language: 1) match the user  2) Arabic  3) English",
         "approval": "Before risky commands: 1) ask me  2) always ask  3) never ask",
         "saved": "Saved config to {path}",
@@ -70,6 +74,7 @@ TEXT = {
         "key": "مفتاح API لـ {p} (مخفي؛ اتركه فارغ لاستخدام ${env})",
         "anthropic_key": "مفتاح Anthropic (مخفي؛ اتركه فارغ لاستخدام $ANTHROPIC_API_KEY أو `ant auth login`)",
         "model": "النموذج",
+        "url": "عنوان الخادم",
         "lang": "لغة الرد: 1) نفس لغة المستخدم  2) العربية  3) الإنجليزية",
         "approval": "قبل الأوامر الخطرة: 1) اسألني  2) اسأل دائماً  3) لا تسأل",
         "saved": "تم حفظ الإعدادات في {path}",
@@ -122,6 +127,12 @@ def run_wizard() -> int:
     if not key and old_model.get("api_key") and old_model.get("provider") == provider:
         key = old_model["api_key"]  # migrate a plain-text key out of the old config
     model = _ask(tx["model"], PROVIDERS[provider]["model"])
+    base_url = None
+    if provider == "omlx":  # often reached through a tunnel or another machine's address
+        default_url = old_model.get("base_url") or PROVIDERS[provider]["base_url"]
+        base_url = _ask(tx["url"], default_url).strip().rstrip("/")
+        if base_url == PROVIDERS[provider]["base_url"]:
+            base_url = None
     reply_lang = {"1": "auto", "2": "ar", "3": "en"}.get(_ask(tx["lang"], "1"), "auto")
     approval = {"1": "ask", "2": "always", "3": "never"}.get(_ask(tx["approval"], "1"), "ask")
 
@@ -133,7 +144,12 @@ def run_wizard() -> int:
             "system_prompt": prompt_ar if reply_lang == "ar" else prompt_en,
             "language": reply_lang,
         },
-        "model": {"provider": provider, "model": model},
+        "model": {
+            **{k: old_model[k] for k in KEEP_MODEL_KEYS if k in old_model},  # settings the wizard doesn't ask about
+            "provider": provider,
+            "model": model,
+            **({"base_url": base_url} if base_url else {}),
+        },
         "tools": {"enabled": tools + ["agents", "memory"]},
         "safety": {"approval": approval},
         "ui": {"language": lang},

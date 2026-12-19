@@ -5,17 +5,30 @@ Versions follow [Semantic Versioning](https://semver.org/) from 3.0.0 onward.
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-19
+
 ### Added
 - **Uta provider** (`--provider uta`, `localhost:8765/v1`) and Uta in the setup wizard; `uta integrate` registers Uta's tools as an MCP server.
 - **One-command Windows install**: paste one line into Win+R, CMD or PowerShell. The installer installs Python with winget if needed and carries on in the same window, adds `hayula` to the user PATH, creates desktop shortcuts and starts the setup wizard.
 - The installer now runs in CI on Windows (from a clone and as a single downloaded file).
+- **Reading documents**: `read_file` reads PDF (with `pages`, e.g. `"2-5"`), Word, PowerPoint and Excel files as text, with headings, lists and tables kept. Excel dates are shown as dates. Older formats (.doc, .xls, .ppt) get a LibreOffice conversion hint.
+- **`edit_file`**: replace an exact piece of a file instead of rewriting it. Refuses ambiguous matches, keeps Windows line endings, and parallel edits to one file can't overwrite each other.
+- **`find_files`** (glob, newest first) and **`search_files`** (text or regex, `path:line:` results). Both skip `.git`, `node_modules`, virtual environments and caches, and work the same on every OS.
+- `read_file` can start at a line (`offset`).
+- **oMLX provider** (`--provider omlx`, `localhost:8000/v1`, key in `OMLX_API_KEY`); the setup wizard asks for the server address.
+- `model.timeout`, and `base_url` / `timeout` for the fallback model.
 
 ### Changed
 - README: Windows install comes first, with the one command up top; other methods are in collapsible sections. The web setup page (`setup.html`) shows the same command with a copy button.
 - `install.bat` shows pip's progress instead of running silently, and installs Python from the `winget` source only.
+- Local servers (Ollama, Uta, oMLX) wait up to 30 minutes for a reply instead of 5.
+- `<think>…</think>` blocks from reasoning models are removed from replies.
+- Re-running `hayula setup` keeps `fallback`, `max_tokens`, `timeout`, `temperature` and `effort`.
+- New dependency: `pypdf`.
 
 ### Fixed
 - `install.bat` is stored with CRLF line endings, so `cmd` finds its labels when it is downloaded on its own.
+- The dashboard no longer says "no key" for providers that don't need one (e.g. Uta).
 
 ## [3.0.1] - 2026-12-18
 
@@ -89,6 +102,7 @@ Released from `main` without version tags.
 ## [1.0.0] - 2026-05-08
 - First version, as **Dragon Agent**: a general-purpose AI agent for Windows and Linux.
 
-[Unreleased]: https://github.com/yahyasaqban-lab/hayula-agents/compare/v3.0.1...HEAD
+[Unreleased]: https://github.com/yahyasaqban-lab/hayula-agents/compare/v3.1.0...HEAD
+[3.1.0]: https://github.com/yahyasaqban-lab/hayula-agents/compare/v3.0.1...v3.1.0
 [3.0.1]: https://github.com/yahyasaqban-lab/hayula-agents/releases/tag/v3.0.1
 [3.0.0]: https://github.com/yahyasaqban-lab/hayula-agents/releases/tag/v3.0.0

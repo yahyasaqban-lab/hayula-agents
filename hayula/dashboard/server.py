@@ -190,6 +190,7 @@ class Dashboard:
                 ollama = "offline"
         return {"version": __version__, "configured": path is not None, "config_path": str(path) if path else None,
                 "provider": provider, "model": model, "has_api_key": has_api_key(provider, cfg),
+                "needs_key": bool(PROVIDERS.get(provider, {}).get("env")),
                 "approval": cfg["safety"]["approval"], "sandbox": bool(cfg["sandbox"].get("enabled")),
                 "ollama": ollama, "python": sys.version.split()[0], "runs_dir": str(runs_dir()),
                 "active_runs": [r for r, live in self.runs.items() if not live.done]}

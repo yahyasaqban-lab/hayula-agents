@@ -20,7 +20,8 @@
 | | |
 |---|---|
 | 🧠 **Native tool calling** | Uses each provider's structured tool-calling API (no text parsing), with parallel tool calls |
-| 🔌 **Providers** | Anthropic Claude, OpenAI, DeepSeek, OpenRouter, Google Gemini, local Ollama, **[Uta](https://github.com/yahyasaqban-lab/uta)** (`:8765/v1`), or any OpenAI-compatible server; optional fallback model |
+| 🔌 **Providers** | Anthropic Claude, OpenAI, DeepSeek, OpenRouter, Google Gemini, local Ollama, oMLX (Apple Silicon), **[Uta](https://github.com/yahyasaqban-lab/uta)** (`:8765/v1`), or any OpenAI-compatible server; optional fallback model |
+| 📄 **Files & documents** | Reads PDF, Word, PowerPoint and Excel files as text; edits part of a file instead of rewriting it; finds files by name and searches inside them (Arabic included) |
 | 🛡️ **Safety** | Files stay inside a workspace folder; risky commands (`rm -rf`, `sudo`, `curl … \| sh`, …) need your approval; optional Docker sandbox |
 | 🪄 **Plan mode** | Breaks a task into independent parts, runs them in parallel, then combines the results |
 | 💾 **Memory** | SQLite full-text memory (Arabic included); relevant memories are recalled at the start of each run |
@@ -90,7 +91,7 @@ cd hayula-agents
 **مع التحقق من checksum:** خذ قيمة SHA-256 الخاصة بـ Windows من [ملاحظات الإصدار](https://github.com/yahyasaqban-lab/hayula-agents/releases/latest)، ثم في CMD:
 
 ```bat
-curl.exe -fsSLO https://raw.githubusercontent.com/yahyasaqban-lab/hayula-agents/v3.0.1/install.bat
+curl.exe -fsSLO https://raw.githubusercontent.com/yahyasaqban-lab/hayula-agents/v3.1.0/install.bat
 set HAYULA_SHA256=<checksum>
 install.bat
 ```
@@ -138,14 +139,17 @@ hayula -i                                                     # interactive chat
 hayula --sandbox "Install pandas and analyse data.csv"         # commands run in Docker
 hayula --provider ollama --model qwen2.5:7b "…"               # one-off provider/model
 hayula --provider uta "Refactor project and run tests"         # route via local Uta agent (:8765/v1)
+hayula --provider omlx "Summarise report.pdf"                 # local oMLX server (:8000/v1)
 
 hayula dashboard          # web UI at http://127.0.0.1:5050 (opens with a one-time token)
 hayula runs               # past runs;   hayula runs <id>   to replay one
 hayula memory search btc  # memory:      list | search | add | forget
-hayula update --ref v3.0.1 --sha256 <checksum>
+hayula update --ref v3.1.0 --sha256 <checksum>
 ```
 
 `python hayula_agents.py "task"` still works from a clone.
+
+> **Using a local oMLX server (Apple Silicon):** run `hayula setup`, choose **oMLX**, paste the server's API key, and give the server address: `http://localhost:8000/v1` on the Mac itself, or e.g. `http://127.0.0.1:18000/v1` through an SSH tunnel from another machine. Local servers get a 30-minute reply timeout, because big models may load on demand and write slowly; change it with `model.timeout`. `<think>` blocks from reasoning models are removed from replies.
 
 > **Using with [Uta](https://github.com/yahyasaqban-lab/uta):** Run `uta integrate` once to register Uta's 22 coding tools (file edits, git, LSP diagnostics, diffs) as an MCP server in `~/hayula-agents/config.yaml`, or start `uta api` and use `--provider uta`. Both tools also share `~/hayula-agents/secrets.env` automatically.
 
@@ -164,9 +168,11 @@ agent:
   language: auto            # reply language: auto | ar | en
   system_prompt: ""         # role / persona
 model:
-  provider: anthropic       # anthropic | openai | deepseek | openrouter | gemini | ollama | uta
+  provider: anthropic       # anthropic | openai | deepseek | openrouter | gemini | ollama | uta | omlx
   model: claude-opus-5-5
-  fallback: {provider: openrouter, model: openrouter/auto}
+  # base_url: http://127.0.0.1:18000/v1   # a different server address (OpenAI-compatible)
+  # timeout: 600            # seconds per reply; default 300, or 1800 for local servers
+  fallback: {provider: openrouter, model: openrouter/auto}   # may also set base_url and timeout
 safety:
   approval: ask             # ask | always | never
 sandbox:
@@ -218,6 +224,7 @@ hayula/
 ├── agent.py          agent loop, compaction, plan mode
 ├── providers.py      Anthropic + OpenAI-compatible clients, native tool calling, fallback
 ├── tools.py          web, files, shell, Python, sub-agents, memory tools
+├── documents.py      PDF, Word, PowerPoint and Excel text extraction
 ├── safety.py         approval policy and risky-command detection
 ├── memory.py         SQLite + FTS5 memory
 ├── mcp_client.py     MCP server tools
