@@ -1,0 +1,49 @@
+name: 🐛 Bug report / بلاغ عن مشكلة
+description: Something doesn't work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened? / ماذا حدث؟
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / خطوات إعادة المشكلة
+      placeholder: |
+        1. hayula "…"
+        2. …
+  - type: input
+    id: version
+    attributes:
+      label: Version / الإصدار
+      description: Output of `hayula --version`
+      placeholder: Hayula Agents 3.0.1
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system / نظام التشغيل
+      options: [Windows, macOS, Linux, WSL, Other]
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How did you install it? / طريقة التثبيت
+      options: [Windows one-line command, install.bat from a clone, install.sh, uv / pipx, Manual, Other]
+  - type: input
+    id: provider
+    attributes:
+      label: Provider and model / المزوّد والنموذج
+      placeholder: anthropic / claude-opus-5-5
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or error output / السجلات
+      description: Remove API keys and personal data before pasting.
+      render: text
