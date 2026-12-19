@@ -20,7 +20,7 @@ def _tools(cfg):
 
 def test_edit_replaces_unique_text(cfg):
     ctx, tools = _tools(cfg)
-    (ctx.workspace.root / "app.py").write_text("a = 1\nb = 2\nc = 3\n")
+    (ctx.workspace.root / "app.py").write_bytes(("a = 1\nb = 2\nc = 3\n").encode("utf-8"))
     r = tools["edit_file"].run({"path": "app.py", "old_text": "b = 2", "new_text": "b = 20"})
     assert r.ok and "line 2" in r.output
     assert (ctx.workspace.root / "app.py").read_text() == "a = 1\nb = 20\nc = 3\n"
@@ -29,7 +29,7 @@ def test_edit_replaces_unique_text(cfg):
 def test_edit_refuses_ambiguous_and_missing_text(cfg):
     ctx, tools = _tools(cfg)
     f = ctx.workspace.root / "x.txt"
-    f.write_text("hi\nhi\n")
+    f.write_bytes(("hi\nhi\n").encode("utf-8"))
     r = tools["edit_file"].run({"path": "x.txt", "old_text": "hi", "new_text": "yo"})
     assert not r.ok and "2 times" in r.output
     assert f.read_text() == "hi\nhi\n"
@@ -43,7 +43,7 @@ def test_edit_refuses_ambiguous_and_missing_text(cfg):
 
 def test_edit_hints_at_whitespace_mismatch(cfg):
     ctx, tools = _tools(cfg)
-    (ctx.workspace.root / "s.py").write_text("def f():\n    return  1\n")
+    (ctx.workspace.root / "s.py").write_bytes(("def f():\n    return  1\n").encode("utf-8"))
     r = tools["edit_file"].run({"path": "s.py", "old_text": "return 1", "new_text": "return 2"})
     assert not r.ok and "different spacing" in r.output
 
@@ -60,7 +60,7 @@ def test_edit_keeps_crlf_and_arabic(cfg):
 def test_edit_stays_in_workspace(cfg, tmp_path):
     _, tools = _tools(cfg)
     outside = tmp_path / "o.txt"
-    outside.write_text("keep")
+    outside.write_bytes(("keep").encode("utf-8"))
     r = tools["edit_file"].run({"path": str(outside), "old_text": "keep", "new_text": "gone"})
     assert not r.ok and outside.read_text() == "keep"
 
@@ -71,7 +71,7 @@ def test_parallel_edits_to_one_file_all_land(cfg):
 
     ctx, tools = _tools(cfg)
     f = ctx.workspace.root / "many.txt"
-    f.write_text("".join(f"line{i}\n" for i in range(8)))
+    f.write_bytes(("".join(f"line{i}\n" for i in range(8))).encode("utf-8"))
     calls = [ToolCall(id=str(i), name="edit_file",
                       arguments={"path": "many.txt", "old_text": f"line{i}\n", "new_text": f"LINE{i}\n"})
              for i in range(8)]
@@ -97,7 +97,7 @@ def _tree(root):
     for rel, text in files.items():
         p = root / rel
         p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(text)
+        p.write_bytes((text).encode("utf-8"))
 
 
 def test_find_files_globs(cfg):
@@ -115,8 +115,8 @@ def test_find_files_globs(cfg):
 def test_find_files_newest_first(cfg):
     ctx, tools = _tools(cfg)
     root = ctx.workspace.root
-    (root / "old.txt").write_text("1")
-    (root / "new.txt").write_text("2")
+    (root / "old.txt").write_bytes(("1").encode("utf-8"))
+    (root / "new.txt").write_bytes(("2").encode("utf-8"))
     past = time.time() - 3600
     os.utime(root / "old.txt", (past, past))
     assert tools["find_files"].run({"pattern": "*.txt"}).output.splitlines() == ["new.txt", "old.txt"]
@@ -142,7 +142,7 @@ def test_search_files(cfg):
 
 def test_search_limits_results(cfg):
     ctx, tools = _tools(cfg)
-    (ctx.workspace.root / "big.txt").write_text("x\n" * 50)
+    (ctx.workspace.root / "big.txt").write_bytes(("x\n" * 50).encode("utf-8"))
     out = tools["search_files"].run({"query": "x", "max_results": 5}).output
     assert out.count("big.txt:") == 5 and "50 matches in 1 files (showing the first 5)" in out
 
@@ -287,6 +287,6 @@ def test_legacy_formats_suggest_conversion(cfg):
 
 def test_read_text_with_offset(cfg):
     ctx, tools = _tools(cfg)
-    (ctx.workspace.root / "n.txt").write_text("1\n2\n3\n")
+    (ctx.workspace.root / "n.txt").write_bytes(("1\n2\n3\n").encode("utf-8"))
     assert tools["read_file"].run({"path": "n.txt", "offset": 2}).output == "2\n3\n"
     assert not tools["read_file"].run({"path": "n.txt", "offset": 9}).ok
