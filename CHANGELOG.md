@@ -5,6 +5,12 @@ Versions follow [Semantic Versioning](https://semver.org/) from 3.0.0 onward.
 
 ## [Unreleased]
 
+### Added
+- **Skills**: folders with a `SKILL.md` (name, description, instructions, optional scripts and files), in the same format as Claude's skills. Only names and descriptions are in the prompt; `use_skill` loads a skill's instructions or one of its files, and `save_skill` writes a new skill to `~/hayula-agents/skills/` after asking.
+- Built-in skills: `deep-research`, `diagrams`, `skill-creator`.
+- `hayula skills` to list, show, create (`new`) and install skills.
+- `skills` config section: `enabled`, `paths`, `disabled`. Skill folders are mounted read-only in the Docker sandbox.
+
 ## [3.1.0] - 2026-12-19
 
 ### Added

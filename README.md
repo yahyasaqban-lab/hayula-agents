@@ -22,6 +22,7 @@
 | 🧠 **Native tool calling** | Uses each provider's structured tool-calling API (no text parsing), with parallel tool calls |
 | 🔌 **Providers** | Anthropic Claude, OpenAI, DeepSeek, OpenRouter, Google Gemini, local Ollama, oMLX (Apple Silicon), **[Uta](https://github.com/yahyasaqban-lab/uta)** (`:8765/v1`), or any OpenAI-compatible server; optional fallback model |
 | 📄 **Files & documents** | Reads PDF, Word, PowerPoint and Excel files as text; edits part of a file instead of rewriting it; finds files by name and searches inside them (Arabic included) |
+| 🧰 **Skills** | Folders of instructions the agent loads when a task needs them, in the same format as Claude's skills. Built in: deep research, diagrams, and a skill for writing new skills; add your own or install existing ones |
 | 🛡️ **Safety** | Files stay inside a workspace folder; risky commands (`rm -rf`, `sudo`, `curl … \| sh`, …) need your approval; optional Docker sandbox |
 | 🪄 **Plan mode** | Breaks a task into independent parts, runs them in parallel, then combines the results |
 | 💾 **Memory** | SQLite full-text memory (Arabic included); relevant memories are recalled at the start of each run |
@@ -153,6 +154,26 @@ hayula update --ref v3.1.0 --sha256 <checksum>
 
 > **Using with [Uta](https://github.com/yahyasaqban-lab/uta):** Run `uta integrate` once to register Uta's 22 coding tools (file edits, git, LSP diagnostics, diffs) as an MCP server in `~/hayula-agents/config.yaml`, or start `uta api` and use `--provider uta`. Both tools also share `~/hayula-agents/secrets.env` automatically.
 
+### Skills
+
+A skill is a folder with a `SKILL.md` file: a short `name` and `description` at the top, then instructions, plus any scripts or reference files it needs. Only names and descriptions go into the agent's prompt; it loads a skill's instructions when a task matches, so adding skills costs little.
+
+```bash
+hayula skills                         # list skills (built-in, yours, and any extra folders)
+hayula skills show deep-research      # read one
+hayula skills new weekly-report       # start your own in ~/hayula-agents/skills/weekly-report/
+hayula skills install ./some-skill    # copy a skill folder in, e.g. one written for Claude
+hayula "Make a skill for how we write release notes"   # the agent writes it (and asks you first)
+```
+
+Built in: **deep-research** (multi-source report with citations), **diagrams** (Mermaid diagrams and charts, including Arabic labels), and **skill-creator** (how to write a good skill). A skill in `~/hayula-agents/skills/` with the same name replaces a built-in one.
+
+Skills written for Claude, such as those in [anthropics/skills](https://github.com/anthropics/skills), use the same format and can be installed as they are; check each one's license. Some refer to Claude's own tools (such as `Bash` or `Read`) or to software Claude's sandbox has installed; the model can usually use Hayula's equivalents, but try a skill once before relying on it.
+
+> Only install skills you trust: their instructions steer the agent, and their scripts run with your approval settings.
+
+Config: `skills.enabled` (default `true`), `skills.paths` (extra folders, e.g. a shared team folder), `skills.disabled` (names to hide). In the Docker sandbox, skill folders are mounted read-only at `/skills/`.
+
 ### Approvals
 
 By default (`safety.approval: ask`) the agent asks before commands that delete recursively, use `sudo`, pipe downloads into a shell, touch credentials, install software, and similar. `always` asks before every command; `never` (or `--yes`) never asks. With no terminal to ask (cron, CI), such commands are refused. In the dashboard, approvals appear as buttons in the live log. When the Docker sandbox is on, `ask` doesn't prompt, because commands can only reach the workspace.
@@ -225,6 +246,8 @@ hayula/
 ├── providers.py      Anthropic + OpenAI-compatible clients, native tool calling, fallback
 ├── tools.py          web, files, shell, Python, sub-agents, memory tools
 ├── documents.py      PDF, Word, PowerPoint and Excel text extraction
+├── skills.py         skill loading (SKILL.md), use_skill / save_skill
+├── builtin_skills/   skills that ship with Hayula
 ├── safety.py         approval policy and risky-command detection
 ├── memory.py         SQLite + FTS5 memory
 ├── mcp_client.py     MCP server tools

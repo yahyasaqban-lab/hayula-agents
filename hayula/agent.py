@@ -100,6 +100,10 @@ class Agent:
             config=config, workspace=self.workspace, approver=self.approver, memory=memory,
             spawn=self._spawn if depth == 0 else None, mcp=mcp, depth=depth,
         )
+        if (config.get("skills") or {}).get("enabled", True):
+            from hayula.skills import SkillRegistry
+
+            self.ctx.extra["skills"] = SkillRegistry.from_config(config)
         self.tools = build_tools(self.ctx)
         self.tool_map = {t.name: t for t in self.tools}
         self.messages: list[dict] = []
@@ -122,6 +126,9 @@ class Agent:
         parts.append(f"Environment: {platform.system()} {platform.machine()}, today is {date.today().isoformat()}.")
         if self.sandboxed:
             parts.append("Commands and Python run in a Docker sandbox with the workspace mounted at /workspace.")
+        skills = self.ctx.extra.get("skills")
+        if skills is not None and skills.prompt_section():
+            parts.append(skills.prompt_section())
         if self.depth > 0:
             parts.append("You are a sub-agent working on one part of a larger task. Return a complete, self-contained answer.")
         recall_n = int(self.config.get("memory", {}).get("auto_recall") or 0)

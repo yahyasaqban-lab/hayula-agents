@@ -95,6 +95,7 @@ DEFAULTS: dict[str, Any] = {
     },
     "memory": {"enabled": True, "path": None, "project": "default", "auto_recall": 5},
     "mcp": {"servers": {}},
+    "skills": {"enabled": True, "paths": [], "disabled": []},  # see hayula/skills.py
     "ui": {"language": None},  # None -> from $HAYULA_LANG / $LANG
 }
 

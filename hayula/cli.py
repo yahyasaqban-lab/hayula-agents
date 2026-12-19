@@ -17,7 +17,7 @@ from hayula.config import PROVIDERS, find_config, load_config, resolve_model
 from hayula.i18n import T, detect_language
 from hayula.safety import TerminalApprover
 
-SUBCOMMANDS = ("run", "dashboard", "setup", "runs", "memory", "update", "version")
+SUBCOMMANDS = ("run", "dashboard", "setup", "runs", "memory", "skills", "update", "version")
 DEFAULT_REPO = "https://github.com/yahyasaqban-lab/hayula-agents"
 
 
@@ -231,6 +231,69 @@ def cmd_memory(args) -> int:
     return 0
 
 
+def cmd_skills(args) -> int:
+    import shutil
+    from pathlib import Path
+
+    from hayula.skills import NAME_RE, SkillError, SkillRegistry, load_skill, user_skills_dir, write_user_skill
+
+    cfg, _ = load_config(args.config)
+    reg = SkillRegistry.from_config(cfg)
+    if args.action == "list":
+        if not (cfg.get("skills") or {}).get("enabled", True):
+            print("Skills are turned off (skills.enabled: false).")
+        for s in sorted(reg.skills.values(), key=lambda s: s.name):
+            print(f"{s.name}  [{s.source}]\n    {s.description}")
+        if not reg.skills:
+            print("(no skills)")
+        for problem in reg.problems:
+            print(f"⚠ skipped {problem}", file=sys.stderr)
+        print(f"\nYour skills folder: {user_skills_dir()}")
+        return 0
+    if not args.name:
+        print(f"Give a skill {'folder' if args.action == 'install' else 'name'}.", file=sys.stderr)
+        return 2
+    if args.action == "show":
+        skill = reg.get(args.name)
+        if skill is None:
+            print(f"No skill named {args.name!r}. Run `hayula skills` to list them.", file=sys.stderr)
+            return 1
+        print(f"# {skill.name}  [{skill.source}]  {skill.path}\n{skill.description}\n")
+        print(skill.instructions())
+        if skill.files():
+            print("\nFiles: " + ", ".join(skill.files()))
+        return 0
+    if args.action == "new":
+        name = args.name.strip().lower()
+        if not NAME_RE.match(name):
+            print("Use lowercase letters, digits and dashes, e.g. weekly-report.", file=sys.stderr)
+            return 2
+        if (user_skills_dir() / name).exists():
+            print(f"{user_skills_dir() / name} already exists.", file=sys.stderr)
+            return 1
+        folder = write_user_skill(
+            name, "TODO: one line saying what this skill does and when to use it.",
+            "# " + name + "\n\nTODO: step-by-step instructions for the agent.\n")
+        print(f"Created {folder / 'SKILL.md'}. Edit it, then check it with `hayula skills show {name}`.")
+        return 0
+    # install: copy a skill folder (for example one written for Claude) into the user's folder
+    src = Path(args.name).expanduser()
+    try:
+        skill = load_skill(src.resolve())
+    except (SkillError, OSError) as e:
+        print(f"{src} is not a valid skill folder: {e}", file=sys.stderr)
+        return 1
+    dest = user_skills_dir() / skill.name
+    if dest.exists() and not args.force:
+        print(f"{dest} already exists. Add --force to replace it.", file=sys.stderr)
+        return 1
+    if dest.exists():
+        shutil.rmtree(dest)
+    shutil.copytree(src, dest, ignore=shutil.ignore_patterns(".git", "__pycache__"))
+    print(f"Installed skill '{skill.name}' to {dest}.\nOnly install skills you trust: their instructions and scripts run with the agent.")
+    return 0
+
+
 def cmd_update(args) -> int:
     """Download a release archive, verify its SHA-256, and pip-install it. No shell piping."""
     repo = os.environ.get("HAYULA_REPO_URL", DEFAULT_REPO).rstrip("/")
@@ -300,6 +363,12 @@ def build_parser() -> argparse.ArgumentParser:
     m.add_argument("--config", "-c")
     m.set_defaults(fn=cmd_memory)
 
+    k = sub.add_parser("skills", help="list, show, create or install skills")
+    k.add_argument("action", choices=["list", "show", "new", "install"], nargs="?", default="list")
+    k.add_argument("name", nargs="?", help="skill name (show, new) or folder (install)")
+    k.add_argument("--force", action="store_true", help="install: replace an existing skill")
+    k.add_argument("--config", "-c")
+    k.set_defaults(fn=cmd_skills)
     u = sub.add_parser("update", help="update from a verified release archive")
     u.add_argument("--ref", default=f"v{__version__}", help="release tag (default: current version)")
     u.add_argument("--sha256", help="expected SHA-256 of the archive")

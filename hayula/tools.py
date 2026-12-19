@@ -126,12 +126,23 @@ def _docker_cmd(ctx: ToolContext, inner: list[str]) -> list[str]:
     return [
         docker, "run", "--rm", "-i",
         "-v", f"{ctx.workspace.root}:/workspace", "-w", "/workspace",
+        *_skill_mounts(ctx),
         "--memory", str(sb.get("memory_limit", "2g")),
         "--network", str(sb.get("network", "bridge")),
         "--security-opt", "no-new-privileges",
         str(sb.get("image", "python:3.12-slim")),
         *inner,
     ]
+
+
+def _skill_mounts(ctx: ToolContext) -> list[str]:
+    """Skill folders are mounted read-only so skill scripts can run in the sandbox."""
+    reg = ctx.extra.get("skills")
+    out: list[str] = []
+    for i, (root, _) in enumerate(reg.roots if reg else []):
+        if root.is_dir():
+            out += ["-v", f"{root.resolve()}:/skills/{i}:ro"]
+    return out
 
 
 def _run_process(argv: list[str], ctx: ToolContext, timeout: int) -> ToolResult:
@@ -401,6 +412,60 @@ def search_files(ctx: ToolContext, args: dict) -> ToolResult:
     if total > limit:
         summary += f" (showing the first {limit})"
     return ToolResult(True, "\n".join(hits) + "\n" + summary)
+
+
+def _skill_folder_for_commands(ctx: ToolContext, skill) -> str:
+    if ctx.sandbox.get("enabled"):
+        return f"/skills/{skill.root_index}/{skill.path.name}"
+    return str(skill.path)
+
+
+def use_skill(ctx: ToolContext, args: dict) -> ToolResult:
+    reg = ctx.extra.get("skills")
+    skill = reg.get(args["name"]) if reg else None
+    if skill is None:
+        names = ", ".join(sorted(reg.skills)) if reg and reg.skills else "none"
+        return ToolResult(False, f"No skill named {args['name']!r}. Available: {names}")
+    rel = args.get("file")
+    if rel:
+        target = (skill.path / str(rel)).resolve()
+        if skill.path not in target.parents or not target.is_file():
+            return ToolResult(False, f"{rel!r} is not a file in the {skill.name} skill. Files: {', '.join(skill.files()) or 'none'}")
+        if is_document(target):
+            return ToolResult(True, _clip(extract_text(target), 40000))
+        return ToolResult(True, _clip(target.read_text(encoding="utf-8", errors="replace"), 40000))
+    folder = _skill_folder_for_commands(ctx, skill)
+    files = skill.files()
+    listing = "\n".join(f"- {f}" for f in files[:100])
+    if len(files) > 100:
+        listing += f"\n- … and {len(files) - 100} more"
+    text = f"# Skill: {skill.name}\nSkill folder: {folder}\n"
+    if files:
+        text += ("Files in this skill (read one with use_skill and file=<path>; run scripts with their full path "
+                 f"under the skill folder):\n{listing}\n")
+    return ToolResult(True, text + "\n" + _clip(skill.instructions(), 40000))
+
+
+def save_skill(ctx: ToolContext, args: dict) -> ToolResult:
+    from hayula.skills import SkillError, user_skills_dir, write_user_skill
+
+    reg = ctx.extra.get("skills")
+    name = str(args["name"]).strip().lower()
+    existing = reg.get(name) if reg else None
+    action = "replace the existing" if existing and existing.source == "user" else "create the"
+    if existing and existing.source != "user":
+        action = f"override the {existing.source}"
+    detail = f"{action} skill '{name}' in {user_skills_dir()}\n{args.get('description', '')}"
+    ok, reason = ctx.approver.check("skill", detail, ["saves a skill that changes how the agent works in future runs"])
+    if not ok:
+        return ToolResult(False, f"Not saved: {reason or 'the user declined'}")
+    try:
+        folder = write_user_skill(name, args["description"], args["instructions"], args.get("files"))
+    except SkillError as e:
+        return ToolResult(False, f"Not saved: {e}")
+    if reg:
+        reg.refresh()
+    return ToolResult(True, f"Saved skill '{name}' to {folder}. It is available now and in future runs.")
 
 
 def list_dir(ctx: ToolContext, args: dict) -> ToolResult:
@@ -692,6 +757,25 @@ def build_tools(ctx: ToolContext) -> list[Tool]:
              bind(recall), "memory"),
     ]
     tools = [t for t in specs if t.group in enabled]
+    if ctx.extra.get("skills") is not None:  # controlled by skills.enabled, not a tool group
+        tools += [
+            Tool("use_skill",
+                 "Load a skill's instructions (see the Skills list), or read one of its files with file=<path>.",
+                 _schema({"name": {"type": "string"},
+                          "file": {"type": "string", "description": "a file inside the skill folder"}}, ["name"]),
+                 bind(use_skill), "skills"),
+            Tool("save_skill",
+                 "Save reusable instructions as a skill in the user's skills folder, so future runs can use them. "
+                 "Asks the user first. Use it when the user asks you to remember how to do something, or to make a skill.",
+                 _schema({"name": {"type": "string", "description": "lowercase-with-dashes, e.g. weekly-report"},
+                          "description": {"type": "string",
+                                          "description": "one line: what it does and when to use it"},
+                          "instructions": {"type": "string", "description": "Markdown instructions"},
+                          "files": {"type": "object", "additionalProperties": {"type": "string"},
+                                    "description": "optional extra files, relative path -> text (e.g. scripts)"}},
+                         ["name", "description", "instructions"]),
+                 bind(save_skill), "skills"),
+        ]
     if ctx.mcp is not None:
         tools.extend(ctx.mcp.tools(ctx.approver))
     return tools
