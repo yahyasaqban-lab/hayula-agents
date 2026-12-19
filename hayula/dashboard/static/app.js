@@ -259,8 +259,9 @@ async function refreshStatus () {
   try {
     const s = await api('/status')
     const badge = document.getElementById('statusBadge')
-    badge.textContent = (s.has_api_key || s.provider === 'ollama' ? t('status_ok') : t('status_nokey')) + ` · ${s.provider}/${s.model}`
-    badge.className = 'badge ' + (s.has_api_key || s.provider === 'ollama' ? 'ok' : 'warn')
+    const keyOk = s.has_api_key || s.needs_key === false
+    badge.textContent = (keyOk ? t('status_ok') : t('status_nokey')) + ` · ${s.provider}/${s.model}`
+    badge.className = 'badge ' + (keyOk ? 'ok' : 'warn')
     const table = document.getElementById('statusTable')
     table.replaceChildren()
     const rows = [['Version', s.version], ['Config', s.config_path || '—'], ['Provider', `${s.provider}/${s.model}`],

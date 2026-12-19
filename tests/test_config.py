@@ -66,3 +66,26 @@ def test_discovery_prefers_cwd_then_home(isolated_home, tmp_path):
 def test_save_config_never_writes_api_key(tmp_path):
     p = save_config({"model": {"provider": "openai", "api_key": "sk-secret"}}, tmp_path / "c.yaml")
     assert "sk-secret" not in p.read_text()
+
+
+def test_wizard_sets_omlx_address_and_keeps_other_model_settings(isolated_home, monkeypatch):
+    import yaml
+
+    from hayula import setup_wizard
+    from hayula.config import PROVIDERS, hayula_home
+
+    hayula_home().mkdir(parents=True, exist_ok=True)
+    (hayula_home() / "config.yaml").write_text(yaml.safe_dump(
+        {"model": {"provider": "deepseek", "model": "deepseek-chat", "max_tokens": 8000, "timeout": 900,
+                   "fallback": {"provider": "ollama", "model": "qwen4:35b-a3b"}}}))
+    provider_number = str(list(setup_wizard.PROVIDER_LABELS).index("omlx") + 1)
+    answers = iter(["", "1", provider_number, "", "http://127.0.0.1:18000/v1/", "", ""])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(answers))
+    monkeypatch.setattr(setup_wizard.getpass, "getpass", lambda prompt="": "")
+    monkeypatch.setattr(setup_wizard, "detect_language", lambda: "en")
+    assert setup_wizard.run_wizard() == 0
+    model = yaml.safe_load((hayula_home() / "config.yaml").read_text())["model"]
+    assert model["provider"] == "omlx" and model["model"] == PROVIDERS["omlx"]["model"]
+    assert model["base_url"] == "http://127.0.0.1:18000/v1"
+    assert model["max_tokens"] == 8000 and model["timeout"] == 900
+    assert model["fallback"] == {"provider": "ollama", "model": "qwen4:35b-a3b"}

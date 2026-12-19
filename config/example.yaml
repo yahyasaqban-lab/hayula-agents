@@ -9,15 +9,17 @@ agent:
   language: auto             # auto (match the user) | ar | en
 
 model:
-  provider: anthropic        # anthropic | openai | deepseek | openrouter | gemini | ollama | uta
+  provider: anthropic        # anthropic | openai | deepseek | openrouter | gemini | ollama | uta | omlx
   model: claude-opus-5-5     # leave out to use the provider's default
   max_tokens: 16000
   # effort: high             # Anthropic only: low | medium | high | xhigh | max
   # temperature: 0.7         # sent only to providers that accept it (not Anthropic)
   # base_url: http://localhost:8000/v1   # any OpenAI-compatible server
+  # timeout: 600             # seconds to wait for one reply (default 300; 1800 for ollama, uta, omlx)
   fallback:                  # used if the primary provider keeps failing
     provider: openrouter
     model: openrouter/auto
+    # base_url: http://127.0.0.1:11435/v1   # the fallback's own server address, if not the default
 
 tools:
   enabled: [search, browser, terminal, filesystem, code, agents, memory]

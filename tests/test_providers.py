@@ -113,3 +113,44 @@ def test_anthropic_merges_tool_result_and_next_prompt():
     ])
     assert [m["role"] for m in out] == ["user", "assistant", "user"]
     assert out[2]["content"][0]["type"] == "tool_result" and out[2]["content"][1] == {"type": "text", "text": "b"}
+
+
+def test_omlx_needs_its_key_and_uses_local_defaults(cfg, monkeypatch):
+    from hayula.providers import request_timeout
+
+    cfg["model"] = {"provider": "omlx"}
+    with pytest.raises(ProviderError, match="OMLX_API_KEY"):
+        build_provider(cfg)
+    monkeypatch.setenv("OMLX_API_KEY", "local-key")
+    p = build_provider(cfg)
+    assert p.model == "qwen4-oq4e-mtp"
+    assert str(p.client.base_url).rstrip("/") == "http://localhost:8000/v1"
+    assert p.client.api_key == "local-key"
+    assert p.client.timeout == 1800.0
+    cfg["model"]["base_url"] = "http://127.0.0.1:18000/v1"  # e.g. through an SSH tunnel
+    assert str(build_provider(cfg).client.base_url).rstrip("/") == "http://127.0.0.1:18000/v1"
+    assert request_timeout("deepseek", {"model": {}}) == 300.0
+    assert request_timeout("deepseek", {"model": {"timeout": 42}}) == 42.0
+
+
+def test_thinking_blocks_are_removed(cfg, monkeypatch):
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-test")
+    p = build_provider(cfg)
+
+    def fake_create(**kw):
+        msg = SimpleNamespace(content="<think>\nworking it out\n</think>\n\nThe answer is 4.", tool_calls=None)
+        return SimpleNamespace(choices=[SimpleNamespace(message=msg, finish_reason="stop")], usage=None)
+
+    monkeypatch.setattr(p.client.chat.completions, "create", fake_create)
+    assert p.chat("", [{"role": "user", "content": "2+2"}], []).text == "The answer is 4."
+
+
+def test_fallback_can_use_its_own_server(cfg, monkeypatch):
+    monkeypatch.setenv("OMLX_API_KEY", "k")
+    cfg["model"] = {"provider": "omlx", "base_url": "http://127.0.0.1:18000/v1",
+                    "fallback": {"provider": "ollama", "model": "qwen4:35b-a3b", "base_url": "http://127.0.0.1:11435/v1"}}
+    p = build_provider(cfg)
+    assert isinstance(p, FallbackProvider)
+    assert str(p.secondary.client.base_url).rstrip("/") == "http://127.0.0.1:11435/v1"
+    cfg["model"]["fallback"] = {"provider": "ollama"}
+    assert str(build_provider(cfg).secondary.client.base_url).rstrip("/") == "http://localhost:11434/v1"
