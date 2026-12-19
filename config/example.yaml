@@ -63,6 +63,9 @@ mcp:                         # pip install "hayula-agents[mcp]"
   #    args: ["-y", "@modelcontextprotocol/server-filesystem", "~/hayula-output"]
   #  remote:
   #    url: https://example.com/mcp
+  #  browser:                # a real browser for the agent (needs Node.js); see README "Browser automation"
+  #    command: npx
+  #    args: ["-y", "@playwright/mcp@latest", "--headless", "--isolated"]
 
 ui:
   language: ar               # CLI language: ar | en

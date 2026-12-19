@@ -10,6 +10,10 @@ Versions follow [Semantic Versioning](https://semver.org/) from 3.0.0 onward.
 - Built-in skills: `deep-research`, `diagrams`, `skill-creator`.
 - `hayula skills` to list, show, create (`new`) and install skills.
 - `skills` config section: `enabled`, `paths`, `disabled`. Skill folders are mounted read-only in the Docker sandbox.
+- **Dashboard Files tab**: browse the workspace, download files, and upload with a button or drag and drop (200 MB per file). Uploads ask before replacing a file. The tab stays inside the workspace even when the agent may leave it.
+- **Attach files** on the dashboard's Run tab: uploads to the workspace and adds the paths to the task. Taken names get a number, e.g. `data (2).csv`.
+- **Dashboard Skills tab**: lists skills with their source and shows each one's instructions.
+- README: browser automation with Playwright MCP.
 
 ## [3.1.0] - 2026-12-19
 
