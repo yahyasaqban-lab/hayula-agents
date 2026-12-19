@@ -51,6 +51,12 @@ CHUNK = 1024 * 1024
 WINDOWS_RESERVED = {"con", "prn", "aux", "nul", *(f"com{i}" for i in range(1, 10)), *(f"lpt{i}" for i in range(1, 10))}
 
 
+def web_path(ws, p: Path) -> str:
+    """Workspace-relative path with forward slashes on every OS ('' for the root)."""
+    rel = p.relative_to(ws.root).as_posix()
+    return "" if rel == "." else rel
+
+
 def safe_filename(name: str) -> str:
     """A bare file name from whatever the browser sent: no folders, control characters or reserved names."""
     name = re.split(r"[\\/]", str(name))[-1]
@@ -221,7 +227,7 @@ class Dashboard:
             entries.append({"name": item.name, "dir": item.is_dir(), "size": None if item.is_dir() else st.st_size,
                             "modified": st.st_mtime})
         entries.sort(key=lambda e: (not e["dir"], e["name"].lower()))
-        return {"root": str(ws.root), "path": ws.display(folder) if folder != ws.root else "", "entries": entries[:2000]}
+        return {"root": str(ws.root), "path": web_path(ws, folder), "entries": entries[:2000]}
 
     def file_for_download(self, rel: str) -> Path:
         p = self.workspace().resolve(rel)
@@ -240,7 +246,7 @@ class Dashboard:
                 target = target.with_name(f"{stem} ({n}){suffix}")
                 n += 1
         if target.exists() and not overwrite:
-            raise FileExistsError(ws.display(target))
+            raise FileExistsError(web_path(ws, target))
         tmp = target.with_name(f".hayula-upload-{secrets.token_hex(4)}-{target.name}")
         remaining = length
         try:
@@ -255,7 +261,7 @@ class Dashboard:
         finally:
             if tmp.exists():
                 tmp.unlink()
-        return {"ok": True, "path": ws.display(target), "size": length}
+        return {"ok": True, "path": web_path(ws, target), "size": length}
 
     # -- skills -------------------------------------------------------------
 
