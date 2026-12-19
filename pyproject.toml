@@ -37,6 +37,7 @@ version = { attr = "hayula.__version__" }
 
 [tool.setuptools.package-data]
 "hayula.dashboard.static" = ["*.html", "*.js", "*.css"]
+"hayula" = ["builtin_skills/*/SKILL.md", "builtin_skills/*/**/*"]
 
 [tool.ruff]
 line-length = 130

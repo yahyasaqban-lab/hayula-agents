@@ -27,6 +27,7 @@ The tests use a scripted fake model, so you don't need an API key. CI runs them 
 3. Run `pytest` and `ruff check .` before pushing.
 4. Update `README.md` if usage changes, and add a line under **Unreleased** in [CHANGELOG.md](CHANGELOG.md).
 5. Anything user-facing should work in Arabic and English. Strings live in `hayula/i18n.py`.
+6. Built-in skills live in `hayula/builtin_skills/<name>/SKILL.md`. Keep them short, name the tools to use, and test them on a real task.
 
 ### Guidelines
 

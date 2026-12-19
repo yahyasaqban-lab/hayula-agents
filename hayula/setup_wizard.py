@@ -155,7 +155,7 @@ def run_wizard() -> int:
         "ui": {"language": lang},
     }
     # keep sections the wizard doesn't ask about (mcp servers, sandbox, ...)
-    for k in ("sandbox", "mcp", "memory", "execution"):
+    for k in ("sandbox", "mcp", "memory", "execution", "skills"):
         if k in cfg:
             new_cfg[k] = cfg[k]
 

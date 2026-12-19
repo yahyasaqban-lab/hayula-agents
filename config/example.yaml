@@ -51,6 +51,11 @@ memory:
   project: default           # separate memories per project
   auto_recall: 5             # memories added to the prompt at the start of a run
 
+skills:                      # folders with a SKILL.md; see `hayula skills`
+  enabled: true
+  paths: []                  # extra skill folders, e.g. [~/team-skills]
+  disabled: []               # skill names to hide, e.g. [diagrams]
+
 mcp:                         # pip install "hayula-agents[mcp]"
   servers: {}
   #  files:
