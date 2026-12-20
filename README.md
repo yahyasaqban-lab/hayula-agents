@@ -21,7 +21,7 @@
 |---|---|
 | 🧠 **Native tool calling** | Uses each provider's structured tool-calling API (no text parsing), with parallel tool calls |
 | 🔌 **Providers** | Anthropic Claude, OpenAI, DeepSeek, OpenRouter, Google Gemini, local Ollama, oMLX (Apple Silicon), **[Uta](https://github.com/yahyasaqban-lab/uta)** (`:8765/v1`), or any OpenAI-compatible server; optional fallback model |
-| 📄 **Files & documents** | Reads PDF, Word, PowerPoint and Excel files as text; edits part of a file instead of rewriting it; finds files by name and searches inside them (Arabic included) |
+| 📄 **Files & documents** | Reads PDF, Word, PowerPoint and Excel files as text and creates new ones (Arabic laid out right-to-left); edits part of a file instead of rewriting it; finds files by name and searches inside them (Arabic included) |
 | 🧰 **Skills** | Folders of instructions the agent loads when a task needs them, in the same format as Claude's skills. Built in: deep research, diagrams, and a skill for writing new skills; add your own or install existing ones |
 | 🛡️ **Safety** | Files stay inside a workspace folder; risky commands (`rm -rf`, `sudo`, `curl … \| sh`, …) need your approval; optional Docker sandbox |
 | 🪄 **Plan mode** | Breaks a task into independent parts, runs them in parallel, then combines the results |
@@ -187,6 +187,23 @@ Config: `skills.enabled` (default `true`), `skills.paths` (extra folders, e.g. a
 
 The Files tab only sees the workspace, even when `safety.allow_outside_workspace` lets the agent go further. Uploaded names are cleaned (folders and characters Windows doesn't allow are removed) and Arabic names are kept.
 
+### Creating documents
+
+Ask for a report, a spreadsheet or a slide deck and the agent writes it with `create_document`. The file type comes from the name: `.docx`, `.xlsx`, `.pptx` or `.pdf`.
+
+```bash
+hayula "Summarise sales.csv into report.docx with a table per region"
+hayula "Make a 5-slide deck, plan.pptx, about our Q1 roadmap"
+hayula "اكتب تقريراً عن نتائج الربع في report.pdf"
+```
+
+- **Word, PowerPoint:** headings, paragraphs, bold and italic, links, bullet and numbered lists, tables, quotes, code and page breaks. In a deck each top-level heading starts a slide; the first slide becomes a title slide.
+- **Excel:** one or more sheets. Numbers stay numbers, ISO dates (`2026-01-31`) become dates, and formulas such as `=SUM(B2:B9)` are calculated when the file is opened. The header row is bold and stays in view while scrolling.
+- **Arabic:** paragraphs, tables, slides and sheets whose text starts in Arabic are laid out right-to-left.
+- **PDF** is rendered with Chromium from the `browser` extra (`pip install "hayula-agents[browser]"`, then `playwright install chromium` once). If that isn't installed but LibreOffice is, Hayula converts through LibreOffice. Word, Excel and PowerPoint files need nothing extra.
+
+For a fixed company look (letterhead, a slide template), keep a styled example in the workspace and ask the agent to follow it, or add a skill for it.
+
 ### Browser automation
 
 To let the agent use a real browser (open pages, click, fill in forms, take screenshots), add Microsoft's [Playwright MCP](https://github.com/microsoft/playwright-mcp) server. It needs [Node.js](https://nodejs.org) and the `mcp` extra (`pip install "hayula-agents[mcp]"`, or `HAYULA_EXTRAS=mcp` when installing):
@@ -203,7 +220,7 @@ mcp:
 
 > MCP tools don't go through the command checks under `safety.approval: ask`. If the agent should ask before each browser action (clicks, form submissions), use `safety.approval: always`. Web pages can contain text written to steer the agent, so don't give it a browser that is signed in to accounts you care about.
 
-For reading pages, the built-in `web_fetch` tool is enough; with the `browser` extra it renders JavaScript-heavy pages first.
+For reading pages, the built-in `browse` tool is enough; with the `browser` extra it renders JavaScript-heavy pages first.
 
 ### Approvals
 
@@ -277,6 +294,7 @@ hayula/
 ├── providers.py      Anthropic + OpenAI-compatible clients, native tool calling, fallback
 ├── tools.py          web, files, shell, Python, sub-agents, memory tools
 ├── documents.py      PDF, Word, PowerPoint and Excel text extraction
+├── document_writer.py  creating Word, Excel, PowerPoint and PDF files from Markdown
 ├── skills.py         skill loading (SKILL.md), use_skill / save_skill
 ├── builtin_skills/   skills that ship with Hayula
 ├── safety.py         approval policy and risky-command detection

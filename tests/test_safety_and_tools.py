@@ -111,7 +111,8 @@ def test_denied_command_is_not_run(cfg):
 def test_tool_groups_and_depth(cfg):
     cfg["tools"]["enabled"] = ["filesystem", "agents"]
     _, tools = _tools(cfg, spawn=lambda tasks: [])
-    assert set(tools) == {"read_file", "write_file", "edit_file", "list_dir", "find_files", "search_files", "spawn_agents"}
+    assert set(tools) == {"read_file", "write_file", "edit_file", "list_dir", "find_files", "search_files",
+                          "create_document", "spawn_agents"}
     _, sub_tools = _tools(cfg, spawn=lambda tasks: [], depth=1)
     assert "spawn_agents" not in sub_tools
 

@@ -21,6 +21,8 @@ from typing import Any, Callable
 
 import requests
 
+from hayula.document_writer import DocumentWriteError
+from hayula.document_writer import create_document as _create_document
 from hayula.documents import LEGACY_SUFFIXES, DocumentError, extract_text, is_document
 from hayula.safety import Approver, assess_command, assess_python
 
@@ -250,6 +252,22 @@ def write_file(ctx: ToolContext, args: dict) -> ToolResult:
     with open(p, mode, encoding="utf-8", newline="") as f:  # write exactly what was sent (no CRLF on Windows)
         f.write(str(args["content"]))
     return ToolResult(True, f"Wrote {len(str(args['content']))} characters to {ctx.workspace.display(p)}")
+
+
+def create_document(ctx: ToolContext, args: dict) -> ToolResult:
+    p = ctx.workspace.resolve(args["path"])
+    sheets = args.get("sheets")
+    if sheets is not None and not isinstance(sheets, dict):
+        return ToolResult(False, "sheets must be an object: {sheet name: [[cell, ...], ...]}")
+    existed = p.exists()
+    p.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        summary = _create_document(p, str(args.get("content") or ""), sheets, str(args.get("title") or ""))
+    except DocumentWriteError as e:
+        return ToolResult(False, str(e))
+    size = p.stat().st_size
+    what = f" ({summary})" if summary else ""
+    return ToolResult(True, f"{'Replaced' if existed else 'Created'} {ctx.workspace.display(p)}{what}, {size:,} bytes")
 
 
 _edit_locks: dict[Path, threading.Lock] = {}
@@ -737,6 +755,22 @@ def build_tools(ctx: ToolContext) -> list[Tool]:
              _schema({"path": {"type": "string"}, "content": {"type": "string"},
                       "append": {"type": "boolean"}}, ["path", "content"]),
              bind(write_file), "filesystem"),
+        Tool("create_document",
+             "Create a Word (.docx), Excel (.xlsx), PowerPoint (.pptx) or PDF (.pdf) file; the extension picks the type. "
+             "content is Markdown: # headings, paragraphs, **bold**, *italic*, - bullets, 1. numbered lists "
+             "(indent for sub-items), | tables |, > quotes, ``` code ```, and a line of --- for a page break. "
+             "For .pptx every '# Title' starts a slide; put bullets, text or one table under it, and a '## ' line "
+             "right after the title becomes its subtitle. For .xlsx pass sheets as {sheet name: rows}, each row a "
+             "list of cells (numbers, text, ISO dates or formulas like '=SUM(B2:B9)'); the first row is the header. "
+             "Markdown tables in content also become sheets. Arabic text is laid out right-to-left automatically. "
+             "Use write_file for plain text formats (.md, .csv, .html).",
+             _schema({"path": {"type": "string", "description": "e.g. report.docx, data.xlsx, deck.pptx, report.pdf"},
+                      "content": {"type": "string", "description": "Markdown"},
+                      "sheets": {"type": "object", "additionalProperties": {"type": "array", "items": {"type": "array"}},
+                                 "description": ".xlsx only: {sheet name: [[header, ...], [cell, ...], ...]}"},
+                      "title": {"type": "string", "description": "optional document title (a title slide for .pptx)"}},
+                     ["path"]),
+             bind(create_document), "filesystem"),
         Tool("list_dir", "List a directory in the workspace.",
              _schema({"path": {"type": "string", "description": "default: workspace root"}}, []),
              bind(list_dir), "filesystem"),
