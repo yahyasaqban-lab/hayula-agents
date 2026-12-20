@@ -31,11 +31,17 @@ echo "  ╚═══════════════════════
 echo -e "${NC}"
 
 # --- 1. OS / النظام ---
-case "$(uname -s)" in
-  Darwin*) OS="macos" ;;
-  Linux*)  OS="linux" ;;
-  *)       die "Unsupported system. On Windows use install.bat. | نظام غير مدعوم. على ويندوز استخدم install.bat" ;;
-esac
+IS_TERMUX=0
+if [ -n "${TERMUX_VERSION:-}" ] || [[ "${PREFIX:-}" == *"com.termux"* ]]; then
+  IS_TERMUX=1
+  OS="termux"
+else
+  case "$(uname -s)" in
+    Darwin*) OS="macos" ;;
+    Linux*)  OS="linux" ;;
+    *)       die "Unsupported system. On Windows use install.bat. | نظام غير مدعوم. على ويندوز استخدم install.bat" ;;
+  esac
+fi
 ok "OS / النظام: $OS"
 
 # --- 2. Python 3.10+ ---
@@ -46,7 +52,11 @@ for cmd in python3.13 python3.12 python3.11 python3.10 python3; do
   fi
 done
 if [ -z "$PYTHON" ]; then
-  if [ "$OS" = "linux" ] && command -v apt-get >/dev/null 2>&1; then
+  if [ "$IS_TERMUX" -eq 1 ] && command -v pkg >/dev/null 2>&1; then
+    warn "Termux detected; installing python and curl via pkg | تثبيت Python عبر pkg"
+    pkg install -y python curl
+    PYTHON="python3"
+  elif [ "$OS" = "linux" ] && command -v apt-get >/dev/null 2>&1; then
     warn "Python 3.10+ not found; installing with apt (needs sudo) | تثبيت Python عبر apt"
     sudo apt-get update -qq && sudo apt-get install -y -qq python3 python3-venv python3-pip
     PYTHON="python3"
