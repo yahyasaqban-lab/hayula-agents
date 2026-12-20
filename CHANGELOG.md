@@ -5,6 +5,12 @@ Versions follow [Semantic Versioning](https://semver.org/) from 3.0.0 onward.
 
 ## [Unreleased]
 
+### Added
+- **`create_document`**: creates Word (.docx), Excel (.xlsx), PowerPoint (.pptx) and PDF files from Markdown, with headings, lists, tables, links and page breaks. Excel files get typed numbers, dates, formulas and a frozen header row; decks start a slide at each top-level heading. Arabic text is laid out right-to-left. Word, Excel and PowerPoint need no extra packages; PDF uses Chromium from the `browser` extra, or LibreOffice.
+
+### Fixed
+- README: the page-reading tool is `browse`, not `web_fetch`.
+
 ## [3.2.0] - 2026-12-19
 
 ### Added
