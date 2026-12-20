@@ -15,6 +15,24 @@
 
 ---
 
+## ⚡ One-Command Install
+
+**Requirements:** Python 3.10+ only. **Git is NOT required** on Windows.
+
+```bash
+# macOS / Linux
+curl -fsSL https://raw.githubusercontent.com/yahyasaqban-lab/hayula-agents/main/install.sh | bash
+```
+
+```powershell
+# Windows (PowerShell)
+irm https://raw.githubusercontent.com/yahyasaqban-lab/hayula-agents/main/install.ps1 | iex
+```
+
+Then run `hayula setup`.
+
+---
+
 ## ✨ Features
 
 | | |
