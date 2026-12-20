@@ -128,6 +128,31 @@ HAYULA_SHA256=<checksum> bash install.sh
 
 Installer options (environment variables): `HAYULA_REF` (release tag), `HAYULA_SHA256`, `HAYULA_EXTRAS` (e.g. `mcp,browser,keyring`), `HAYULA_HOME`, and on Windows `HAYULA_NO_SETUP=1` to skip the setup wizard at the end.
 
+### 🤖 Android (Termux)
+
+Install [Termux](https://termux.dev) from F-Droid or GitHub (the Google Play build is outdated), then:
+
+```bash
+pkg update -y && pkg install -y git
+git clone https://github.com/yahyasaqban-lab/hayula-agents.git ~/hayula-src
+bash ~/hayula-src/install.sh    # installs python, rust, clang and binutils with pkg if needed
+source ~/.bashrc
+hayula setup
+```
+
+Some dependencies have no ready-made Android build, so the installer compiles them on the phone. This takes about 5-15 minutes; leave Termux open until the prompt comes back. The `browser` extra (Playwright) and the Docker sandbox aren't available on Android; `mcp` works.
+
+To use a model running on the phone, such as one loaded in [Local AI Studio](https://github.com/yahyasaqban-lab/local-ai-studio), start the app's provider server and point Hayula at it:
+
+```yaml
+model:
+  provider: ollama                  # the no-key local-server preset
+  base_url: http://127.0.0.1:8080/v1
+  model: "<the model loaded in the app>"
+```
+
+Android may stop apps in the background: run `termux-wake-lock` in Termux and keep the model app open. `hayula dashboard` works too; open the printed link in the phone's browser.
+
 ---
 
 ## 🎯 Usage

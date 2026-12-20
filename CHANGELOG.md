@@ -16,6 +16,7 @@ Versions follow [Semantic Versioning](https://semver.org/) from 3.0.0 onward.
 - **Attach files** on the dashboard's Run tab: uploads to the workspace and adds the paths to the task. Taken names get a number, e.g. `data (2).csv`.
 - **Dashboard Skills tab**: lists skills with their source and shows each one's instructions.
 - README: browser automation with Playwright MCP.
+- **Android (Termux)**: `install.sh` detects Termux, installs `python rust clang binutils` with `pkg` if they're missing (some dependencies are compiled on the phone), skips the `browser` extra, and adds `~/.local/bin` to `~/.bashrc`. README section on installing and using a model from Local AI Studio on the same phone.
 
 ## [3.1.0] - 2026-12-19
 
