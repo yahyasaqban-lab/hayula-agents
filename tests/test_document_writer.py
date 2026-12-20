@@ -79,7 +79,7 @@ def test_inline_runs():
 def test_create_docx_reads_back(cfg):
     ctx, tools = _tools(cfg)
     r = tools["create_document"].run({"path": "out/report.docx", "content": REPORT})
-    assert r.ok and r.output.startswith("Created out/report.docx") and "1 tables" in r.output
+    assert r.ok and r.output.replace("\\", "/").startswith("Created out/report.docx") and "1 tables" in r.output
     path = ctx.workspace.root / "out" / "report.docx"
     z = _parts_are_well_formed(path)
     doc = z.read("word/document.xml").decode()
