@@ -69,15 +69,11 @@ if [ -z "$PYTHON" ]; then
 fi
 ok "Python $("$PYTHON" -c 'import platform; print(platform.python_version())')"
 
-# python3-venv is a separate package on Debian/Ubuntu
+# python3-venv is a separate package on Debian/Ubuntu — avoid sudo popups by bootstrapping pip if ensurepip is missing
+USE_WITHOUT_PIP=0
 if ! "$PYTHON" -c "import ensurepip, venv" >/dev/null 2>&1; then
-  if command -v apt-get >/dev/null 2>&1; then
-    PYVER="$("$PYTHON" -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')"
-    warn "Installing python${PYVER}-venv (needs sudo)"
-    sudo apt-get install -y -qq "python${PYVER}-venv" || sudo apt-get install -y -qq python3-venv
-  else
-    die "Python's venv module is missing. Install it with your package manager."
-  fi
+  warn "ensurepip/python3-venv not installed; will bootstrap pip without sudo | سيتم تثبيت pip بدون صلاحيات root"
+  USE_WITHOUT_PIP=1
 fi
 
 # --- 3. Source: this clone, or a verified release archive / المصدر ---
@@ -114,7 +110,16 @@ fi
 
 # --- 4. Virtual environment + package / البيئة والحزمة ---
 mkdir -p "$INSTALL_DIR"
-"$PYTHON" -m venv "$INSTALL_DIR/venv"
+if [ "$USE_WITHOUT_PIP" -eq 1 ]; then
+  rm -rf "$INSTALL_DIR/venv"
+  "$PYTHON" -m venv --without-pip "$INSTALL_DIR/venv"
+  TMP_PIP="$(mktemp /tmp/get-pip.XXXXXX.py)"
+  curl -fsSL "https://bootstrap.pypa.io/get-pip.py" -o "$TMP_PIP"
+  "$INSTALL_DIR/venv/bin/python" "$TMP_PIP" --quiet
+  rm -f "$TMP_PIP"
+else
+  "$PYTHON" -m venv "$INSTALL_DIR/venv"
+fi
 "$INSTALL_DIR/venv/bin/python" -m pip install --upgrade pip -q
 SPEC="$SRC"
 if [ -n "$EXTRAS" ]; then SPEC="${SRC}[${EXTRAS}]"; fi
