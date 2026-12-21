@@ -33,6 +33,14 @@ Then run `hayula setup`.
 
 ---
 
+## 📸 Screenshots
+
+| Mobile Dashboard (Arabic RTL) | Desktop Settings (`ollama/qwen2.5:7b`) |
+| :---: | :---: |
+| ![Hayula Mobile Dashboard](screenshots/dashboard-mobile-ar.jpg) | ![Hayula Desktop Settings](screenshots/dashboard-settings.jpg) |
+
+---
+
 ## ✨ Features
 
 | | |
