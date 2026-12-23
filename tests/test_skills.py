@@ -48,10 +48,22 @@ class Recorder(Approver):
 
 def test_builtin_skills_load():
     reg = SkillRegistry.from_config({})
-    assert {"skill-creator", "deep-research", "diagrams"} <= set(reg.skills)
+    assert {"skill-creator", "deep-research", "diagrams", "product-self-knowledge", "dataset-curation"} <= set(reg.skills)
+    assert len(reg.skills) >= 116
     assert not reg.problems
     for s in reg.skills.values():
         assert s.source == "built-in" and s.instructions().startswith("#")
+
+
+def test_list_skills_and_product_self_knowledge(cfg):
+    _, tools = _ctx(cfg)
+    assert "list_skills" in tools
+    out = tools["list_skills"].run({"query": "lora"}).output
+    assert "lora-finetuning" in out
+    all_out = tools["list_skills"].run({}).output
+    assert len([l for l in all_out.splitlines() if l.startswith("- ")]) >= 116
+    facts = tools["use_skill"].run({"name": "product-self-knowledge", "file": "references/facts.md"}).output
+    assert "3.2.0" in facts and "verified" in facts
 
 
 def test_front_matter_variants(tmp_path):

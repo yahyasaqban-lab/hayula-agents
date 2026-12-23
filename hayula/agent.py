@@ -117,7 +117,9 @@ class Agent:
         acfg = self.config.get("agent", {})
         lang = acfg.get("language") or "auto"
         base = SYSTEM_PROMPT["ar" if lang == "ar" else "en"].format(
-            name=acfg.get("name") or "Hayula Agents", workspace=self.workspace.root
+            name=acfg.get("name") or "Hayula Agents",
+            workspace=self.workspace.root,
+            model=f"{self.provider.key}/{self.provider.model}",
         )
         parts = [base]
         if acfg.get("system_prompt"):

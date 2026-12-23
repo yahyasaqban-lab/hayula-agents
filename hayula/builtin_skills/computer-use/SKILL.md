@@ -1,0 +1,10 @@
+---
+name: computer-use
+description: Interact with desktop applications, windows, and OS-level UI safely and deterministically.
+---
+
+# Desktop / Computer Use Workflow
+
+1. **CLI Over GUI:** Prefer shell commands or application APIs whenever possible; use GUI automation only when no CLI/API exists.
+2. **Observe Before Acting:** Take a screenshot or inspect window state before clicking or typing.
+3. **Confirm Destructive Actions:** Ask the user before deleting files, sending messages/emails, or changing system settings.

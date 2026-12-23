@@ -111,6 +111,13 @@ def test_language_and_persona_in_system_prompt(cfg):
     agent.run("x")
     system = p.calls[0]["system"]
     assert "أنت محلل بيانات." in system and "Arabic" in system and "وكيل" in system
+    assert "fake/fake-1" in system and "product-self-knowledge" in system
+
+    cfg["agent"].update(language="en", system_prompt="")
+    agent_en, p_en = _agent(cfg, [final()])
+    agent_en.run("x")
+    sys_en = p_en.calls[0]["system"]
+    assert "fake/fake-1" in sys_en and "product-self-knowledge" in sys_en
 
 
 def test_memory_recalled_into_prompt(cfg, isolated_home):

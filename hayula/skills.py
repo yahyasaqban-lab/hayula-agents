@@ -33,7 +33,7 @@ from hayula.config import hayula_home
 NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
 MAX_SKILL_BYTES = 200_000
 MAX_DESCRIPTION = 300
-MAX_PROMPT_CHARS = 8000
+MAX_PROMPT_CHARS = 16000
 MAX_LISTED_FILES = 100
 BUILTIN_DIR = Path(__file__).parent / "builtin_skills"
 
@@ -106,7 +106,7 @@ class SkillRegistry:
         for s in sorted(self.skills.values(), key=lambda s: s.name):
             line = f"- {s.name}: {s.description}"
             if size + len(line) > MAX_PROMPT_CHARS:
-                lines.append(f"- … and {len(self.skills) - len(lines)} more (not listed)")
+                lines.append(f'- … and {len(self.skills) - len(lines)} more — call list_skills(query="...") to search all skills')
                 break
             lines.append(line)
             size += len(line)

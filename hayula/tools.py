@@ -468,6 +468,20 @@ def save_skill(ctx: ToolContext, args: dict) -> ToolResult:
     return ToolResult(True, f"Saved skill '{name}' to {folder}. It is available now and in future runs.")
 
 
+def list_skills(ctx: ToolContext, args: dict) -> ToolResult:
+    reg = ctx.extra.get("skills")
+    if reg is None or not reg.skills:
+        return ToolResult(True, "No skills available.")
+    q = str(args.get("query") or "").strip().lower()
+    matches = [
+        s for s in sorted(reg.skills.values(), key=lambda x: x.name)
+        if not q or q in s.name.lower() or q in s.description.lower()
+    ]
+    if not matches:
+        return ToolResult(True, f"No skills matching {q!r}.")
+    return ToolResult(True, "\n".join(f"- {s.name}: {s.description}" for s in matches))
+
+
 def list_dir(ctx: ToolContext, args: dict) -> ToolResult:
     p = ctx.workspace.resolve(args.get("path") or ".")
     if not p.is_dir():
@@ -759,6 +773,10 @@ def build_tools(ctx: ToolContext) -> list[Tool]:
     tools = [t for t in specs if t.group in enabled]
     if ctx.extra.get("skills") is not None:  # controlled by skills.enabled, not a tool group
         tools += [
+            Tool("list_skills",
+                 "List or search available skills by keyword.",
+                 _schema({"query": {"type": "string", "description": "optional search keyword"}}, []),
+                 bind(list_skills), "skills"),
             Tool("use_skill",
                  "Load a skill's instructions (see the Skills list), or read one of its files with file=<path>.",
                  _schema({"name": {"type": "string"},
