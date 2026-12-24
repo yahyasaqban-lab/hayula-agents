@@ -27,6 +27,16 @@ def _configure_stdio() -> None:
             stream.reconfigure(encoding="utf-8", errors="replace")  # Windows consoles
         except Exception:
             pass
+    try:
+        from hayula.arabic_tty import ArabicTTYStream, rtl_shaping_enabled
+
+        if rtl_shaping_enabled():
+            if sys.stdout.isatty():
+                sys.stdout = ArabicTTYStream(sys.stdout)
+            if sys.stderr.isatty():
+                sys.stderr = ArabicTTYStream(sys.stderr)
+    except Exception:
+        pass
 
 
 def _preview(v, n=160) -> str:

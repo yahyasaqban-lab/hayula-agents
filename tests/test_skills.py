@@ -66,6 +66,25 @@ def test_list_skills_and_product_self_knowledge(cfg):
     assert "3.2.0" in facts and "verified" in facts
 
 
+def test_arabic_tty_shaping_and_stream():
+    import io
+    from hayula.arabic_tty import ArabicTTYStream, shape_line
+
+    assert shape_line("النظام") == "\ufee1\ufe8e\ufec8\ufee8\ufedf\ufe8d"
+    assert shape_line("لا") == "\ufefb"
+    shaped = shape_line("مرحبا بالعالم")
+    assert shape_line(shaped) == shaped
+    assert "HAYULA_SHA256" in shape_line("يُنصح بتمرير HAYULA_SHA256 من صفحة الإصدار.")
+
+    sink = io.StringIO()
+    stream = ArabicTTYStream(sink)
+    stream.write("OS: termux\n")
+    assert sink.getvalue() == "OS: termux\n"
+    stream.write("النظام\n")
+    stream.flush()
+    assert "\ufee1\ufe8e\ufec8\ufee8\ufedf\ufe8d" in sink.getvalue()
+
+
 def test_front_matter_variants(tmp_path):
     crlf = "\ufeff---\r\nname: crlf-skill\r\ndescription: Works with Windows line endings\r\n---\r\nBody\r\n"
     s = load_skill(_skill(tmp_path, "x", crlf))
