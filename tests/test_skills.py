@@ -48,8 +48,20 @@ class Recorder(Approver):
 
 def test_builtin_skills_load():
     reg = SkillRegistry.from_config({})
-    assert {"skill-creator", "deep-research", "diagrams", "product-self-knowledge", "dataset-curation"} <= set(reg.skills)
-    assert len(reg.skills) >= 116
+    expected = {
+        "skill-creator",
+        "deep-research",
+        "gemini-deep-research",
+        "gemini-frontend-design",
+        "nano-banana-parallax",
+        "research-visuals",
+        "translate-books-with-llms",
+        "diagrams",
+        "product-self-knowledge",
+        "dataset-curation",
+    }
+    assert expected <= set(reg.skills)
+    assert len(reg.skills) >= 121
     assert not reg.problems
     for s in reg.skills.values():
         assert s.source == "built-in" and s.instructions().startswith("#")
@@ -61,9 +73,15 @@ def test_list_skills_and_product_self_knowledge(cfg):
     out = tools["list_skills"].run({"query": "lora"}).output
     assert "lora-finetuning" in out
     all_out = tools["list_skills"].run({}).output
-    assert len([l for l in all_out.splitlines() if l.startswith("- ")]) >= 116
+    assert len([l for l in all_out.splitlines() if l.startswith("- ")]) >= 121
     facts = tools["use_skill"].run({"name": "product-self-knowledge", "file": "references/facts.md"}).output
     assert "3.2.0" in facts and "verified" in facts
+    nbp = tools["use_skill"].run({"name": "nano-banana-parallax", "file": "scripts/layer_pipeline.mjs"}).output
+    assert len(nbp) > 100
+    rv = tools["use_skill"].run({"name": "research-visuals", "file": "scripts/nb3.py"}).output
+    assert len(rv) > 100
+    tb = tools["use_skill"].run({"name": "translate-books-with-llms"}).output
+    assert "TranslateBooksWithLLMs" in tb and "AGPL-3.0" in tb
 
 
 def test_arabic_tty_shaping_and_stream():
