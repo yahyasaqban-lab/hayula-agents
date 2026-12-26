@@ -102,6 +102,25 @@ def test_arabic_tty_shaping_and_stream():
     stream.flush()
     assert "\ufee1\ufe8e\ufec8\ufee8\ufedf\ufe8d" in sink.getvalue()
 
+    import os
+    from hayula.arabic_tty import has_native_terminal_bidi, rtl_shaping_enabled
+    saved_env = {k: os.environ.get(k) for k in ("TERMUX_VERSION", "TERMUX_BIDI", "HAYULA_RTL_SHAPING", "UTA_RTL_SHAPING")}
+    try:
+        os.environ.pop("HAYULA_RTL_SHAPING", None)
+        os.environ.pop("UTA_RTL_SHAPING", None)
+        os.environ["TERMUX_VERSION"] = "0.119.0"
+        os.environ["TERMUX_BIDI"] = "1"
+        assert has_native_terminal_bidi() is True
+        assert rtl_shaping_enabled() is False
+        os.environ["HAYULA_RTL_SHAPING"] = "1"
+        assert rtl_shaping_enabled() is True
+    finally:
+        for k, v in saved_env.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+
 
 def test_front_matter_variants(tmp_path):
     crlf = "\ufeff---\r\nname: crlf-skill\r\ndescription: Works with Windows line endings\r\n---\r\nBody\r\n"

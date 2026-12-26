@@ -9,6 +9,7 @@ bullets/indentation, Latin words, paths, identifiers, and numbers in LTR order.
 
 from __future__ import annotations
 
+import atexit
 import os
 import re
 import unicodedata
@@ -38,6 +39,11 @@ _LAM_ALEF_MAP = {
 
 _TRUTHY = {"1", "true", "yes", "on"}
 _FALSY = {"0", "false", "no", "off"}
+
+# Standard VTE/freedesktop implicit terminal BiDi mode (DECSET 2501) and env signals.
+DECSET_BIDI_DISABLE = "\x1b[?2501l"
+DECSET_BIDI_ENABLE = "\x1b[?2501h"
+_NATIVE_BIDI_ENVS = ("TERMUX_BIDI", "TERMUX_APP__BIDI_ENABLED", "VTE_BIDI")
 
 
 def _build_forms() -> dict[str, dict[str, str]]:
@@ -82,6 +88,19 @@ def is_termux() -> bool:
     return bool(os.environ.get("TERMUX_VERSION")) or "com.termux" in os.environ.get("PREFIX", "")
 
 
+def has_native_terminal_bidi() -> bool:
+    """Return True when the host terminal advertises native BiDi + shaping support."""
+    for key in _NATIVE_BIDI_ENVS:
+        val = os.environ.get(key)
+        if val is not None:
+            low = val.strip().lower()
+            if low in _TRUTHY:
+                return True
+            if low in _FALSY:
+                return False
+    return False
+
+
 def rtl_shaping_enabled() -> bool:
     for env_key in ("UTA_RTL_SHAPING", "HAYULA_RTL_SHAPING"):
         val = os.environ.get(env_key)
@@ -91,6 +110,8 @@ def rtl_shaping_enabled() -> bool:
                 return True
             if low in _FALSY:
                 return False
+    if has_native_terminal_bidi():
+        return False
     return is_termux()
 
 
@@ -339,6 +360,24 @@ class ArabicTTYStream:
     def __init__(self, stream):
         self.raw_stream = getattr(stream, "raw_stream", stream)
         self._buf = ""
+        self._bidi_toggled = False
+        if bool(getattr(self.raw_stream, "isatty", lambda: False)()):
+            try:
+                self.raw_stream.write(DECSET_BIDI_DISABLE)
+                self.raw_stream.flush()
+                self._bidi_toggled = True
+                atexit.register(self._restore_bidi)
+            except Exception:
+                pass
+
+    def _restore_bidi(self) -> None:
+        if self._bidi_toggled:
+            self._bidi_toggled = False
+            try:
+                self.raw_stream.write(DECSET_BIDI_ENABLE)
+                self.raw_stream.flush()
+            except Exception:
+                pass
 
     def write(self, s: str) -> int:
         if not s:
