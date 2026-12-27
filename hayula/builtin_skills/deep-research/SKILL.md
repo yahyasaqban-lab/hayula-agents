@@ -22,16 +22,19 @@ Goal: a report the user can trust: every important claim traced to a source, dis
 
 ## 3. Write the report
 
-Write it in the user's language. Unless the user asked for something else:
+**Language lock:** Write the entire report — including all headings and source table columns — strictly in the language of the user's request (unless they ask otherwise). Source page language must never flip the report language.
 
 1. **Summary**: the answer in 3–6 sentences.
-2. **Findings**: one section per sub-question. Cite inline with numbered references like [1], [2].
-3. **Where sources disagree or evidence is thin**.
-4. **Sources**: numbered list: title, publisher, date, URL.
+2. **Findings**: organized by theme/sub-question. Cite inline with numbered references like `[1]`, `[2]`. Separate verified facts from estimates or inference.
+3. **Disagreements & Evidence Gaps**: conflicts, uncertainty, stale evidence, or missing access.
+4. **Source Notes** *(mandatory table)*: localized columns `| Source | Credibility | Last updated |`:
+   - **Source**: Markdown link `[Source name](exact URL)` for inspected web sources (never fabricate or normalize URLs; never link local filesystem paths).
+   - **Credibility**: numeric score out of 5 (`1/5`–`5/5`), not vague prose.
+   - **Last updated**: exact date if verified, or `-` if unavailable (never invent dates).
 
 Rules:
-- Every number, date, quote and non-obvious claim gets a citation. Don't cite a source for something it doesn't say.
+- Every number, date, quote, and non-obvious claim gets a citation. Don't cite a source for something it doesn't say.
 - Say plainly what you could not find or verify.
 - Keep it as short as the question allows.
 
-For a long report, also save it as a Markdown file in the workspace with `write_file` (e.g. `report-<topic>.md`) and give the user the path.
+For a long report, save it as a Markdown file in the workspace with `write_file` (`report-<topic>.md`) and give the user a concise summary pointing to the saved filename.

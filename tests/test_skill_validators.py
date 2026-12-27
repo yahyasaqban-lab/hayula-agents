@@ -101,3 +101,39 @@ def test_pptx_validator_accepts_valid_and_rejects_dangling_slide(tmp_path: Path)
     res_bad = subprocess.run([sys.executable, str(PPTX_VALIDATOR), "--json", str(broken)], capture_output=True, text=True)
     assert res_bad.returncode == 1
     assert json.loads(res_bad.stdout)["valid"] is False
+
+
+def test_new_skills_mermaid_ref_and_rich_ui_assets():
+    repo = BUILTIN_SKILLS.parent.parent
+    for name in ("sanitize-knowledge", "create-skill-from-knowledge", "rich-ui", "memory-management"):
+        assert (BUILTIN_SKILLS / name / "SKILL.md").is_file()
+    assert (BUILTIN_SKILLS / "diagrams" / "references" / "mermaid-grammar.md").is_file()
+
+    dash = repo / "hayula" / "dashboard"
+    assert (dash / "static" / "rich-ui.js").is_file()
+    assert "/rich-ui.js" in (dash / "static" / "index.html").read_text(encoding="utf-8")
+    assert "/rich-ui.js" in (dash / "server.py").read_text(encoding="utf-8")
+
+
+def test_memory_store_privacy_guard_and_audit(tmp_path: Path):
+    import pytest
+
+    from hayula.memory import MemoryStore
+
+    store = MemoryStore(tmp_path / "mem.db", project="p1")
+    try:
+        secret = "sk-1234567890abcdefghijklmnop"
+        with pytest.raises(ValueError) as exc:
+            store.add(f"My API key is {secret}")
+        assert secret not in str(exc.value)
+        assert store.recent() == []
+
+        store.add("Prefer Arabic RTL output for all user briefs", ["prefs"])
+        store.add(f"Legacy key {secret}", enforce_guard=False)
+        audit = store.audit()
+        assert audit["p0_count"] == 1
+        assert secret not in str(audit)
+    finally:
+        store.close()
+
+

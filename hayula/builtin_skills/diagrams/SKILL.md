@@ -30,7 +30,10 @@ mermaid.initialize({ startOnLoad: true });
 
 The HTML version needs internet the first time it opens. For a PNG or SVG without a browser, use the Mermaid CLI if Node is installed: `npx -y @mermaid-js/mermaid-cli -i diagram.mmd -o diagram.svg` (the first run downloads a browser and can take minutes).
 
-Mermaid tips: quote labels with special characters (`A["Price (SAR)"]`); use `flowchart LR` for wide diagrams; keep to about 15 nodes and split bigger ones.
+Mermaid tips: read `references/mermaid-grammar.md` before writing Gantt, timeline, `xychart-beta`, `quadrantChart`, or `sankey-beta` diagrams to avoid common syntax errors. Quote labels with special characters (`A["Price (SAR)"]`), use `flowchart LR` for wide diagrams, and keep to ~15 nodes.
+
+## Offline-First Rule
+When running offline or air-gapped, prefer fenced Mermaid `.md`, inline self-contained `<svg viewBox="...">` (no external fonts/CDNs), inline `openui-lang` charts (see `rich-ui`), or local Python `matplotlib` over CDN-loaded HTML scripts.
 
 ## Charts
 

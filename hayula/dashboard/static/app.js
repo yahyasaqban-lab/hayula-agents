@@ -124,7 +124,16 @@ function renderEvent (ev, log, runId, live) {
       return
     case 'model_response':
       if (!ev.text) return
-      box = el('div', 'ev model'); box.append(el('div', 'meta', who + (ev.stop_reason || ''))); box.append(el('div', '', ev.text)); break
+      box = el('div', 'ev model')
+      box.append(el('div', 'meta', who + (ev.stop_reason || '')))
+      if (window.HayulaRichUI && window.HayulaRichUI.hasBlocks(ev.text)) {
+        const richWrap = el('div', '')
+        window.HayulaRichUI.renderInto(richWrap, ev.text)
+        box.append(richWrap)
+      } else {
+        box.append(el('div', '', ev.text))
+      }
+      break
     case 'tool_call':
       box = el('div', 'ev tool', `${who}→ ${ev.name}\n${clip(fmtArgs(ev.arguments), 800)}`); break
     case 'tool_result':
