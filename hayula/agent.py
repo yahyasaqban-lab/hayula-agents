@@ -269,9 +269,21 @@ class Agent:
         except Exception as e:  # never leave a run without an end event
             status, result = "error", f"{type(e).__name__}: {e}"
             self.tracer.emit("error", error=result)
+        finally:
+            if not keep_history:
+                self.close()
 
         self.tracer.emit("run_end", status=status, result=result, steps=steps)
         return RunResult(status, result, self.tracer.run_id, steps)
+
+    def close(self) -> None:
+        """Release any persistent runtime resources (such as a Playwright browser session)."""
+        sess = self.ctx.extra.pop("browser_session", None)
+        if sess is not None:
+            try:
+                sess.close()
+            except Exception:
+                pass
 
 
 # ---------------------------------------------------------------------------

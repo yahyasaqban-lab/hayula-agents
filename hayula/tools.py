@@ -612,12 +612,27 @@ def web_search(ctx: ToolContext, args: dict) -> ToolResult:
 
 
 def _playwright_available() -> bool:
-    try:
-        import playwright.sync_api  # noqa: F401
+    from hayula.browser import playwright_available
 
-        return True
-    except ImportError:
-        return False
+    return playwright_available()
+
+
+def _get_browser_session(ctx: ToolContext):
+    from hayula.browser import PlaywrightSession
+
+    sess = ctx.extra.get("browser_session")
+    if sess is None:
+        bcfg = ctx.config.get("tools", {}).get("browser", {})
+        headless = bcfg.get("headless", None)
+        timeout_ms = int(bcfg.get("timeout_ms") or 30000)
+        sess = PlaywrightSession(
+            ctx.workspace.resolve,
+            user_agent=USER_AGENT,
+            headless=headless,
+            timeout_ms=timeout_ms,
+        )
+        ctx.extra["browser_session"] = sess
+    return sess
 
 
 def browse(ctx: ToolContext, args: dict) -> ToolResult:
@@ -628,29 +643,63 @@ def browse(ctx: ToolContext, args: dict) -> ToolResult:
     engine = ctx.config.get("tools", {}).get("browser", {}).get("engine", "auto")
     use_pw = engine == "playwright" or (engine == "auto" and _playwright_available())
     if use_pw:
-        from playwright.sync_api import sync_playwright
+        from hayula.browser import BrowserError
 
-        with sync_playwright() as pw:
-            browser = pw.chromium.launch(headless=True)
-            try:
-                page = browser.new_page(user_agent=USER_AGENT)
-                page.goto(url, wait_until="domcontentloaded", timeout=30000)
-                page.wait_for_timeout(1000)
-                title, text = page.title(), page.inner_text("body")
-            finally:
-                browser.close()
+        try:
+            sess = _get_browser_session(ctx)
+            out = sess.execute("navigate", url=url, max_chars=limit)
+            return ToolResult(True, out)
+        except BrowserError as e:
+            if engine == "playwright":
+                return ToolResult(False, str(e))
+            # engine == "auto": fall back cleanly to HTTP requests if Chromium is missing
+    r = requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=30)
+    if r.status_code >= 400:
+        return ToolResult(False, f"HTTP {r.status_code} for {url}")
+    ctype = r.headers.get("content-type", "")
+    if "html" in ctype or not ctype:
+        title, text = html_to_text(r.text)
+    elif ctype.startswith("text/") or "json" in ctype or "xml" in ctype:
+        title, text = "", r.text
     else:
-        r = requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=30)
-        if r.status_code >= 400:
-            return ToolResult(False, f"HTTP {r.status_code} for {url}")
-        ctype = r.headers.get("content-type", "")
-        if "html" in ctype or not ctype:
-            title, text = html_to_text(r.text)
-        elif ctype.startswith("text/") or "json" in ctype or "xml" in ctype:
-            title, text = "", r.text
-        else:
-            return ToolResult(False, f"{url} is {ctype}, not a web page")
+        return ToolResult(False, f"{url} is {ctype}, not a web page")
     return ToolResult(True, _clip(f"# {title}\n{url}\n\n{text}" if title else f"{url}\n\n{text}", limit))
+
+
+def browser_action(ctx: ToolContext, args: dict) -> ToolResult:
+    """Execute an interactive Playwright browser action in a persistent session."""
+    from hayula.browser import BrowserError
+
+    engine = ctx.config.get("tools", {}).get("browser", {}).get("engine", "auto")
+    if engine == "requests":
+        return ToolResult(False, "Interactive browser_action is disabled when tools.browser.engine is 'requests'.")
+    action = str(args["action"]).strip().lower()
+    if action == "eval_js":
+        script = str(args.get("script") or args.get("value") or "")
+        ok, note = ctx.approver.check("run JavaScript in browser", script[:200], ["evaluates JavaScript in page context"])
+        if not ok:
+            return ToolResult(False, f"Not run. {note}")
+    sess = _get_browser_session(ctx)
+    try:
+        out = sess.execute(
+            action,
+            url=args.get("url"),
+            selector=args.get("selector"),
+            value=args.get("value"),
+            key=args.get("key"),
+            path=args.get("path"),
+            full_page=bool(args.get("full_page", False)),
+            script=args.get("script"),
+            direction=args.get("direction"),
+            amount=args.get("amount"),
+            state=args.get("state"),
+            wait_until=args.get("wait_until"),
+            timeout_ms=args.get("timeout_ms"),
+            max_chars=args.get("max_chars"),
+        )
+        return ToolResult(True, out)
+    except BrowserError as e:
+        return ToolResult(False, str(e))
 
 
 # ---------------------------------------------------------------------------
@@ -710,6 +759,27 @@ def build_tools(ctx: ToolContext) -> list[Tool]:
              _schema({"url": {"type": "string", "description": "http(s) URL"},
                       "max_chars": {"type": "integer"}}, ["url"]),
              bind(browse), "browser"),
+        Tool("browser_action",
+             "Drive a persistent Playwright browser session for interactive automation and visual checks. "
+             "Actions: navigate, snapshot, text, click, fill, type, press, select, wait_for, scroll, "
+             "screenshot, eval_js, back, forward, reload, status, close.",
+             _schema({
+                 "action": {"type": "string", "description": "Action to perform (navigate, snapshot, click, fill, type, press, select, wait_for, scroll, screenshot, eval_js, text, back, forward, reload, status, close)"},
+                 "url": {"type": "string", "description": "http(s) URL (for navigate or screenshot)"},
+                 "selector": {"type": "string", "description": "Playwright/CSS selector (e.g. [data-testid='submit'], #email, text=Login)"},
+                 "value": {"type": "string", "description": "Text or option value (for fill, type, select)"},
+                 "key": {"type": "string", "description": "Keyboard key name (for press, e.g. Enter, Tab, Escape)"},
+                 "path": {"type": "string", "description": "Workspace-relative PNG path (for screenshot)"},
+                 "full_page": {"type": "boolean", "description": "Capture full scrollable page (for screenshot)"},
+                 "script": {"type": "string", "description": "JavaScript expression (for eval_js)"},
+                 "direction": {"type": "string", "description": "Scroll direction: down, up, top, bottom"},
+                 "amount": {"type": "integer", "description": "Scroll pixels (default 600)"},
+                 "state": {"type": "string", "description": "wait_for state: visible, hidden, attached, detached"},
+                 "wait_until": {"type": "string", "description": "navigate wait_until: domcontentloaded, load, networkidle"},
+                 "timeout_ms": {"type": "integer", "description": "Timeout in milliseconds (default 30000)"},
+                 "max_chars": {"type": "integer", "description": "Max returned characters (default 15000)"},
+             }, ["action"]),
+             bind(browser_action), "browser"),
         Tool("run_command",
              f"Run a {shell_name} command {where}, with the workspace as the working directory. "
              "Returns the exit code and output. Risky commands may need the user's approval.",
