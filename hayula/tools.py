@@ -864,6 +864,77 @@ def build_tools(ctx: ToolContext) -> list[Tool]:
                          ["name", "description", "instructions"]),
                  bind(save_skill), "skills"),
         ]
+    if (ctx.config.get("verify") or {}).get("enabled"):
+        from hayula.verify import VerificationLedger
+        from hayula.verify import write_handoff as _write_handoff
+
+        def _v_status(_c: ToolContext, _a: dict) -> ToolResult:
+            st = VerificationLedger(_c.workspace.root).status()
+            return ToolResult(True, json.dumps(st, ensure_ascii=False, indent=2))
+
+        def _v_add(_c: ToolContext, a: dict) -> ToolResult:
+            row = VerificationLedger(_c.workspace.root).add(
+                a["id"], a["property"], a.get("covers", "."), a["command"], kind=a.get("kind", "invariant")
+            )
+            return ToolResult(True, f"Added check '{row.id}' covering {row.covers} (hash {row.covers_hash}).")
+
+        def _v_run(_c: ToolContext, a: dict) -> ToolResult:
+            ledger = VerificationLedger(_c.workspace.root)
+            if a.get("id"):
+                res = ledger.run(a["id"], approver=_c.approver, timeout=int(a.get("timeout") or 120))
+                return ToolResult(bool(res.get("passed", True)), json.dumps(res, ensure_ascii=False, indent=2))
+            results = ledger.run_all(approver=_c.approver, timeout=int(a.get("timeout") or 120))
+            ok = all(r.get("passed", False) for r in results) if results else True
+            return ToolResult(ok, json.dumps(results, ensure_ascii=False, indent=2))
+
+        def _v_red(_c: ToolContext, a: dict) -> ToolResult:
+            res = VerificationLedger(_c.workspace.root).run_red(
+                a["id"],
+                command=a.get("command"),
+                approver=_c.approver,
+                timeout=int(a.get("timeout") or 120),
+                note=a.get("note", "planted defect"),
+            )
+            return ToolResult(bool(res.get("ok")), json.dumps(res, ensure_ascii=False, indent=2))
+
+        def _v_handoff(_c: ToolContext, a: dict) -> ToolResult:
+            path = _write_handoff(
+                _c.workspace.root,
+                task=a.get("task", ""),
+                done=list(a.get("done") or []),
+                open_items=list(a.get("open_items") or []),
+                next_steps=list(a.get("next_steps") or []),
+            )
+            return ToolResult(True, f"Wrote handoff checkpoint to {_c.workspace.display(path)}")
+
+        tools += [
+            Tool("verify_status", "Inspect the workspace verification ledger (verify/ledger.tsv) and live hash states.",
+                 _schema({}, []), bind(_v_status), "verify"),
+            Tool("verify_add", "Register a hash-tracked verification check in verify/ledger.tsv.",
+                 _schema({
+                     "id": {"type": "string", "description": "check id (lowercase letters, digits, -, _)"},
+                     "property": {"type": "string", "description": "one-sentence invariant this check proves"},
+                     "covers": {"type": "string", "description": "comma-separated workspace-relative files/dirs"},
+                     "command": {"type": "string", "description": "shell command to execute"},
+                     "kind": {"type": "string", "description": "invariant | unit | integration | contract | e2e | security"},
+                 }, ["id", "property", "command"]), bind(_v_add), "verify"),
+            Tool("verify_run", "Run one verification check by id (or all checks if id is omitted) and record signed evidence.",
+                 _schema({"id": {"type": "string"}, "timeout": {"type": "integer"}}, []), bind(_v_run), "verify"),
+            Tool("verify_red", "Run a check against a planted defect (must fail non-zero) to record red-proof.",
+                 _schema({
+                     "id": {"type": "string"},
+                     "command": {"type": "string", "description": "optional failing command override"},
+                     "note": {"type": "string", "description": "what defect was planted"},
+                     "timeout": {"type": "integer"},
+                 }, ["id"]), bind(_v_red), "verify"),
+            Tool("write_handoff", "Write a stage-boundary checkpoint to .hayula/HANDOFF.md for clean session resumption.",
+                 _schema({
+                     "task": {"type": "string"},
+                     "done": {"type": "array", "items": {"type": "string"}},
+                     "open_items": {"type": "array", "items": {"type": "string"}},
+                     "next_steps": {"type": "array", "items": {"type": "string"}},
+                 }, ["task", "next_steps"]), bind(_v_handoff), "verify"),
+        ]
     if ctx.mcp is not None:
         tools.extend(ctx.mcp.tools(ctx.approver))
     return tools

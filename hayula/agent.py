@@ -346,7 +346,113 @@ class PlanAgent(Agent):
         return super().run(synthesis)
 
 
-def make_agent(config: dict, plan: bool = False, **kw) -> Agent:
+class VerifiedAgent:
+    """Runs builder (Agent or PlanAgent), optional cross-model adversarial Judge rounds,
+    and deterministic finish gate + bilingual REPORT.html."""
+
+    def __init__(
+        self,
+        config: dict,
+        *,
+        plan: bool = False,
+        judge_provider: Provider | None = None,
+        **kw,
+    ):
+        self.config = config
+        self.builder = (PlanAgent if plan else Agent)(config, **kw)
+        self.judge_provider = judge_provider
+
+    @property
+    def provider(self) -> Provider:
+        return self.builder.provider
+
+    @property
+    def tracer(self) -> Tracer:
+        return self.builder.tracer
+
+    @tracer.setter
+    def tracer(self, value: Tracer) -> None:
+        self.builder.tracer = value
+
+    def close(self) -> None:
+        self.builder.close()
+
+    def run(self, task: str, keep_history: bool = False) -> RunResult:
+        from hayula.i18n import detect_language
+        from hayula.judge import finalize_verified_run, format_judge_feedback, run_judge_round
+
+        res = self.builder.run(task, keep_history=True)
+        total_steps = res.steps
+        if not res.ok:
+            if not keep_history:
+                self.builder.close()
+            return res
+
+        vcfg = self.config.get("verify") or {}
+        jcfg = self.config.get("judge") or {}
+        judge_enabled = bool(jcfg.get("enabled"))
+        max_rounds = max(1, int(jcfg.get("rounds") or 1))
+        judge_rounds: list[dict] = []
+        judge_label = "none"
+
+        try:
+            if judge_enabled:
+                for round_num in range(1, max_rounds + 1):
+                    verdict = run_judge_round(
+                        self.config,
+                        task=task,
+                        builder_summary=res.result,
+                        workspace=self.builder.workspace,
+                        round_num=round_num,
+                        prior_rounds=judge_rounds,
+                        judge_provider=self.judge_provider,
+                        provider_factory=self.builder._provider_factory,
+                        tracer=self.builder.tracer,
+                    )
+                    judge_label = verdict.model + (" (self)" if verdict.self_judged else "")
+                    judge_rounds.append(verdict.to_dict())
+                    if verdict.verdict == "ship" and not verdict.severe_open:
+                        break
+                    if round_num < max_rounds:
+                        fix_prompt = format_judge_feedback(verdict)
+                        fix_res = self.builder.run(fix_prompt, keep_history=True)
+                        total_steps += fix_res.steps
+                        res = fix_res
+                        if not fix_res.ok:
+                            break
+
+            lang = detect_language(self.config)
+            report, report_path = finalize_verified_run(
+                self.builder.workspace.root,
+                task=task,
+                summary=res.result[:1000],
+                judge_rounds=judge_rounds,
+                models={"builder": self.builder.provider.label, "judge": judge_label},
+                require_red=bool(vcfg.get("require_red", False)),
+                require_checks=bool(vcfg.get("require_checks", False)),
+                write_html_report=bool(vcfg.get("write_report", True)),
+                lang=lang,
+                tracer=self.builder.tracer,
+            )
+        finally:
+            if not keep_history:
+                self.builder.close()
+
+        tail = [f"\n{report.closing_line()}"]
+        if report.blockers:
+            tail.append("Blockers:\n" + "\n".join(f"- {b}" for b in report.blockers))
+        if report_path is not None:
+            tail.append(f"Report: {report_path}")
+        final_text = (res.result + "\n" + "\n".join(tail)).strip()
+        final_status = "completed" if report.verdict == "ready_to_ship" else "verification_failed"
+        return RunResult(final_status, final_text, res.run_id, total_steps)
+
+
+def make_agent(config: dict, plan: bool = False, verify: bool = False, judge: bool = False, **kw) -> Agent | VerifiedAgent:
+    verify_on = verify or bool((config.get("verify") or {}).get("enabled"))
+    judge_on = judge or bool((config.get("judge") or {}).get("enabled"))
+    if verify_on or judge_on:
+        return VerifiedAgent(config, plan=plan, **kw)
     return (PlanAgent if plan else Agent)(config, **kw)
 
 

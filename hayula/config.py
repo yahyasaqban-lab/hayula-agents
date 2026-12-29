@@ -96,6 +96,8 @@ DEFAULTS: dict[str, Any] = {
     "memory": {"enabled": True, "path": None, "project": "default", "auto_recall": 5},
     "mcp": {"servers": {}},
     "skills": {"enabled": True, "paths": [], "disabled": []},  # see hayula/skills.py
+    "verify": {"enabled": False, "require_red": False, "require_checks": False, "write_report": True},
+    "judge": {"enabled": False, "provider": None, "model": None, "base_url": None, "rounds": 1},
     "ui": {"language": None},  # None -> from $HAYULA_LANG / $LANG
 }
 
@@ -242,7 +244,7 @@ def normalise(raw: dict) -> dict:
         agent = {k: v for k, v in agent.items() if k not in ("version", "description")}
         out["agent"] = agent
 
-    for key in ("safety", "memory", "mcp", "ui"):
+    for key in ("safety", "memory", "mcp", "skills", "verify", "judge", "ui"):
         if isinstance(raw.get(key), dict):
             out[key] = raw.pop(key)
     return out

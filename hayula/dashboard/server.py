@@ -169,10 +169,15 @@ class Dashboard:
 
     # -- runs ---------------------------------------------------------------
 
-    def start_run(self, task: str, plan: bool) -> str:
+    def start_run(self, task: str, plan: bool, *, verify: bool = False, judge: bool = False) -> str:
         from hayula.agent import make_agent
 
         cfg, _ = self.config()
+        if verify:
+            cfg.setdefault("verify", {})["enabled"] = True
+        if judge:
+            cfg.setdefault("verify", {})["enabled"] = True
+            cfg.setdefault("judge", {})["enabled"] = True
         tracer = Tracer()
         approver = DashboardApprover(cfg["safety"]["approval"], tracer)
         live = LiveRun(tracer.run_id, tracer, approver)
@@ -186,8 +191,8 @@ class Dashboard:
                     from hayula.cli import _open_resources
 
                     memory, mcp = _open_resources(cfg)
-                    agent = make_agent(cfg, plan=plan, approver=approver, tracer=tracer, memory=memory,
-                                       mcp=mcp, cancel=live.cancel)
+                    agent = make_agent(cfg, plan=plan, verify=verify, judge=judge, approver=approver, tracer=tracer,
+                                       memory=memory, mcp=mcp, cancel=live.cancel)
                 agent.run(task)
             except Exception as e:
                 tracer.emit("error", error=f"{type(e).__name__}: {e}")
@@ -202,6 +207,35 @@ class Dashboard:
         self.runs[tracer.run_id] = live
         live.thread.start()
         return tracer.run_id
+
+    # -- verification & reports ----------------------------------------------
+
+    def verify_status(self) -> dict:
+        from hayula.verify import VerificationLedger
+
+        ws = self.workspace()
+        st = VerificationLedger(ws.root).status()
+        report_json_path = ws.root / ".hayula" / "report.json"
+        report_html_path = ws.root / ".hayula" / "REPORT.html"
+        handoff_path = ws.root / ".hayula" / "HANDOFF.md"
+        latest_report = None
+        if report_json_path.is_file():
+            try:
+                latest_report = json.loads(report_json_path.read_text(encoding="utf-8"))
+            except Exception:
+                latest_report = None
+        return {
+            "ledger": st,
+            "has_report_html": report_html_path.is_file(),
+            "has_handoff": handoff_path.is_file(),
+            "latest_report": latest_report,
+        }
+
+    def verify_report_html(self) -> bytes:
+        p = self.workspace().resolve(".hayula/REPORT.html")
+        if not p.is_file():
+            raise FileNotFoundError("REPORT.html")
+        return p.read_bytes()
 
     # -- workspace files ------------------------------------------------------
 
@@ -419,6 +453,26 @@ def make_handler(app: Dashboard):
                     self._json(app.skill(path.rsplit("/", 1)[1]))
                 except FileNotFoundError:
                     self._json({"error": "skill not found"}, 404)
+            elif path == "/api/verify":
+                self._json(app.verify_status())
+            elif path == "/api/verify/report":
+                try:
+                    body = app.verify_report_html()
+                except FileNotFoundError:
+                    return self._json({"error": "report not found"}, 404)
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("X-Frame-Options", "DENY")
+                self.send_header("Referrer-Policy", "no-referrer")
+                self.send_header(
+                    "Content-Security-Policy",
+                    "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; frame-ancestors 'none'",
+                )
+                self.end_headers()
+                self.wfile.write(body)
             elif path == "/api/memory":
                 from hayula.memory import open_store
 
@@ -522,7 +576,14 @@ def make_handler(app: Dashboard):
                     task = str(data.get("task") or "").strip()
                     if not task:
                         return self._json({"error": "task is empty"}, 400)
-                    return self._json({"run_id": app.start_run(task[:20000], bool(data.get("plan")))})
+                    return self._json({
+                        "run_id": app.start_run(
+                            task[:20000],
+                            bool(data.get("plan")),
+                            verify=bool(data.get("verify")),
+                            judge=bool(data.get("judge")),
+                        )
+                    })
                 parts = path.strip("/").split("/")
                 # /api/runs/<id>/cancel  |  /api/runs/<id>/approvals/<req>
                 if len(parts) >= 4 and parts[:2] == ["api", "runs"] and valid_run_id(parts[2]):
