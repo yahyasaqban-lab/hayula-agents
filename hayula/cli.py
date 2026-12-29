@@ -17,7 +17,7 @@ from hayula.config import PROVIDERS, find_config, load_config, resolve_model
 from hayula.i18n import T, detect_language
 from hayula.safety import TerminalApprover
 
-SUBCOMMANDS = ("run", "dashboard", "setup", "runs", "memory", "skills", "update", "version")
+SUBCOMMANDS = ("run", "dashboard", "setup", "runs", "memory", "skills", "verify", "update", "version")
 DEFAULT_REPO = "https://github.com/yahyasaqban-lab/hayula-agents"
 
 
@@ -66,6 +66,12 @@ def console_printer(t: T, quiet: bool = False):
             print(t("plan_steps", n=len(ev["steps"])))
             for s in ev["steps"]:
                 print(f"   • [{s['id']}] {_preview(s['task'], 100)}")
+        elif typ == "judge_start" and not quiet:
+            print(f"\n⚖️  Judge round {ev['round']} ({ev['model']})…")
+        elif typ == "judge_result" and not quiet:
+            print(f"   ⚖️  Verdict: {ev['verdict']} · findings={ev['findings_count']} (severe={ev['severe_open']}) · {_preview(ev.get('summary', ''), 120)}")
+        elif typ == "verify_finish" and not quiet:
+            print(f"\n🛡️  {ev.get('closing_line', '')}")
         elif typ == "error":
             print(f"{tag}❌ {ev['error']}", file=sys.stderr)
 
@@ -85,6 +91,20 @@ def _apply_overrides(cfg: dict, args) -> dict:
         cfg["sandbox"]["enabled"] = True
     if getattr(args, "lang", None):
         cfg["agent"]["language"] = args.lang
+    if getattr(args, "verify", False):
+        cfg.setdefault("verify", {})["enabled"] = True
+    if getattr(args, "require_red", False):
+        cfg.setdefault("verify", {})["enabled"] = True
+        cfg.setdefault("verify", {})["require_red"] = True
+    if getattr(args, "judge", False) or getattr(args, "judge_provider", None) or getattr(args, "judge_model", None):
+        cfg.setdefault("verify", {})["enabled"] = True
+        cfg.setdefault("judge", {})["enabled"] = True
+    if getattr(args, "judge_provider", None):
+        cfg.setdefault("judge", {})["provider"] = args.judge_provider
+    if getattr(args, "judge_model", None):
+        cfg.setdefault("judge", {})["model"] = args.judge_model
+    if getattr(args, "judge_rounds", None):
+        cfg.setdefault("judge", {})["rounds"] = max(1, int(args.judge_rounds))
     return cfg
 
 
@@ -331,6 +351,133 @@ def cmd_update(args) -> int:
         os.unlink(tmp)
 
 
+def cmd_verify(args) -> int:
+    from pathlib import Path
+
+    from hayula.config import workspace_path
+    from hayula.verify import VerificationLedger, evaluate_finish_gate, write_report
+
+    cfg, _ = load_config(args.config)
+    root = Path(args.workspace).expanduser().resolve() if args.workspace else workspace_path(cfg).resolve()
+    root.mkdir(parents=True, exist_ok=True)
+    ledger = VerificationLedger(root)
+    t = T(detect_language(cfg))
+    approver = TerminalApprover("never" if getattr(args, "yes", False) else cfg["safety"]["approval"], t)
+
+    action = args.action
+    if action == "status":
+        st = ledger.status()
+        if args.json:
+            print(json.dumps(st, ensure_ascii=False, indent=2))
+        else:
+            if st["empty"]:
+                print("No checks recorded in verify/ledger.tsv.")
+            else:
+                for r in st["rows"]:
+                    print(f"{r['id']:<20} {r['live_state']:<10} hash={r['covers_hash'] or '-':<16} covers={r['covers']}  {r['property']}")
+                print(f"\nCounts: {st['counts']}")
+        return 0 if (st["all_hold"] if args.require_red else (st["all_green"] or st["empty"])) else 1
+
+    if action == "add":
+        if not args.check_id or not args.property or not args.command_str:
+            print("usage: hayula verify add <id> --property '...' --covers '...' --command '...'", file=sys.stderr)
+            return 2
+        row = ledger.add(
+            args.check_id,
+            args.property,
+            args.covers or ".",
+            args.command_str,
+            kind=args.kind or "invariant",
+            note=args.note or "",
+        )
+        print(f"Added check '{row.id}' covering {row.covers} (hash {row.covers_hash}).")
+        return 0
+
+    if action == "run":
+        if args.check_id:
+            res = ledger.run(args.check_id, approver=approver, timeout=args.timeout)
+            if args.json:
+                print(json.dumps(res, ensure_ascii=False, indent=2))
+            else:
+                icon = "✓" if res.get("passed") else "✗"
+                print(f"{icon} {res['id']} [{res.get('live_state', res.get('status'))}] exit={res['exit_code']}")
+                if res.get("output"):
+                    print(res["output"])
+            return 0 if res.get("passed", True) else 1
+        results = ledger.run_all(approver=approver, timeout=args.timeout)
+        if args.json:
+            print(json.dumps(results, ensure_ascii=False, indent=2))
+        else:
+            if not results:
+                print("No runnable checks in verify/ledger.tsv.")
+            for res in results:
+                icon = "✓" if res.get("passed") else "✗"
+                print(f"{icon} {res['id']} [{res['live_state']}] exit={res['exit_code']}")
+        return 0 if all(r.get("passed", False) for r in results) else 1
+
+    if action == "red":
+        if not args.check_id:
+            print("usage: hayula verify red <id> [--command '...'] [--note '...']", file=sys.stderr)
+            return 2
+        res = ledger.run_red(
+            args.check_id,
+            command=args.command_str,
+            approver=approver,
+            timeout=args.timeout,
+            note=args.note or "planted defect",
+        )
+        if args.json:
+            print(json.dumps(res, ensure_ascii=False, indent=2))
+        elif res["ok"]:
+            print(f"✓ Recorded red proof for '{res['id']}' -> {res['red_proof']} (exit {res['exit_code']})")
+        else:
+            print(f"✗ {res['error']}", file=sys.stderr)
+        return 0 if res["ok"] else 1
+
+    if action == "waive":
+        if not args.check_id or not args.reason:
+            print("usage: hayula verify waive <id> --covers '...' --reason '...'", file=sys.stderr)
+            return 2
+        row = ledger.waive(args.check_id, args.covers or ".", args.reason, property_desc=args.property or "")
+        print(f"Waived '{row.id}' ({row.covers}): {row.note}")
+        return 0
+
+    if action == "finish":
+        judge_rounds = []
+        hayula_dir = root / ".hayula"
+        if hayula_dir.is_dir():
+            for jp in sorted(hayula_dir.glob("judge_round_*.json")):
+                try:
+                    judge_rounds.append(json.loads(jp.read_text(encoding="utf-8")))
+                except Exception:
+                    pass
+        report = evaluate_finish_gate(
+            root,
+            task=args.task_label or root.name,
+            summary=args.summary or "",
+            judge_rounds=judge_rounds,
+            require_red=bool(args.require_red),
+            require_checks=bool(args.require_checks),
+        )
+        lang = args.lang or detect_language(cfg)
+        html_path, json_path = write_report(root, report, lang=lang)
+        if args.json:
+            out = report.to_dict()
+            out["report_html"] = str(html_path)
+            out["report_json"] = str(json_path)
+            print(json.dumps(out, ensure_ascii=False, indent=2))
+        else:
+            print(report.closing_line())
+            for b in report.blockers:
+                print(f"  ✗ blocker: {b}")
+            for w in report.warnings:
+                print(f"  ⚠ warning: {w}")
+            print(f"Report: {html_path}")
+        return 0 if report.verdict == "ready_to_ship" else 1
+
+    return 2
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="hayula", description="Hayula Agents — autonomous AI agent")
     p.add_argument("--version", "-v", action="version", version=f"Hayula Agents {__version__}")
@@ -347,6 +494,12 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--model")
     r.add_argument("--lang", choices=["auto", "ar", "en"], help="reply language")
     r.add_argument("--quiet", "-q", action="store_true", help="only print the final answer")
+    r.add_argument("--verify", action="store_true", help="enable deterministic verification ledger, finish gate, and REPORT.html")
+    r.add_argument("--require-red", action="store_true", help="require failing-run (red) proof for every check")
+    r.add_argument("--judge", action="store_true", help="run fresh-context adversarial judge after building")
+    r.add_argument("--judge-provider", choices=sorted(PROVIDERS), help="override provider for the adversarial judge")
+    r.add_argument("--judge-model", help="override model for the adversarial judge")
+    r.add_argument("--judge-rounds", type=int, help="max adversarial judge/fix rounds (default: 1)")
     r.add_argument("--setup", action="store_true", help=argparse.SUPPRESS)
     r.set_defaults(fn=cmd_run)
 
@@ -379,6 +532,28 @@ def build_parser() -> argparse.ArgumentParser:
     k.add_argument("--force", action="store_true", help="install: replace an existing skill")
     k.add_argument("--config", "-c")
     k.set_defaults(fn=cmd_skills)
+
+    vf = sub.add_parser("verify", help="manage verification ledger, red proofs, finish gate, and REPORT.html")
+    vf.add_argument("action", choices=["status", "add", "run", "red", "waive", "finish"], nargs="?", default="status")
+    vf.add_argument("check_id", nargs="?", help="check id (add, run, red, waive)")
+    vf.add_argument("--workspace", "-w", help="project/workspace directory (default: configured workspace)")
+    vf.add_argument("--property", help="one-sentence property this check proves")
+    vf.add_argument("--covers", help="comma-separated relative files or dirs covered by this check")
+    vf.add_argument("--command", dest="command_str", help="command to execute")
+    vf.add_argument("--kind", default="invariant", help="invariant | unit | integration | contract | e2e | security")
+    vf.add_argument("--reason", help="waiver reason")
+    vf.add_argument("--note", help="optional note")
+    vf.add_argument("--task", dest="task_label", help="task title for finish report")
+    vf.add_argument("--summary", help="summary text for finish report")
+    vf.add_argument("--timeout", type=int, default=120)
+    vf.add_argument("--require-red", action="store_true")
+    vf.add_argument("--require-checks", action="store_true")
+    vf.add_argument("--lang", choices=["ar", "en"])
+    vf.add_argument("--yes", "-y", action="store_true", help="run verification commands without interactive prompts")
+    vf.add_argument("--json", action="store_true")
+    vf.add_argument("--config", "-c")
+    vf.set_defaults(fn=cmd_verify)
+
     u = sub.add_parser("update", help="update from a verified release archive")
     u.add_argument("--ref", default=f"v{__version__}", help="release tag (default: current version)")
     u.add_argument("--sha256", help="expected SHA-256 of the archive")
