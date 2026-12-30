@@ -23,6 +23,7 @@
 
   <nav class="tabs">
     <button class="tab active" data-tab="run" data-i18n="tab_run"></button>
+    <button class="tab" data-tab="video" data-i18n="tab_video"></button>
     <button class="tab" data-tab="history" data-i18n="tab_history"></button>
     <button class="tab" data-tab="files" data-i18n="tab_files"></button>
     <button class="tab" data-tab="memory" data-i18n="tab_memory"></button>
@@ -47,6 +48,104 @@
     <div class="card">
       <div class="card-title"><span data-i18n="live_log"></span> <span id="runStatus" class="muted"></span></div>
       <div id="eventLog" class="log"><p class="muted" data-i18n="no_run"></p></div>
+    </div>
+  </section>
+
+  <section id="tab-video" class="tab-content">
+    <div class="card">
+      <div class="card-title">
+        <span data-i18n="video_studio_title"></span>
+        <button id="refreshVideo" class="ghost small" type="button" data-i18n="refresh"></button>
+      </div>
+      <div id="videoDoctorBar" class="chips"></div>
+      <p id="videoDoctorHint" class="muted"></p>
+    </div>
+
+    <div class="card">
+      <div class="card-title" data-i18n="video_ai_director"></div>
+      <textarea id="videoPrompt" rows="2" data-i18n-placeholder="video_prompt_placeholder"></textarea>
+      <div class="grid video-grid">
+        <label><span data-i18n="video_mode"></span>
+          <select id="videoMode">
+            <option value="video-making" data-i18n="vmode_motion"></option>
+            <option value="video-3d-director" data-i18n="vmode_3d"></option>
+            <option value="video-montage" data-i18n="vmode_montage"></option>
+            <option value="hyperframes-studio" data-i18n="vmode_hyperframes"></option>
+          </select>
+        </label>
+        <label><span data-i18n="video_aspect"></span>
+          <select id="videoAspect">
+            <option value="16:9">16:9 (1920×1080)</option>
+            <option value="9:16">9:16 Shorts/Reels (1080×1920)</option>
+            <option value="1:1">1:1 Square (1080×1080)</option>
+            <option value="720p">16:9 Fast (1280×720)</option>
+          </select>
+        </label>
+      </div>
+      <div class="row-inline">
+        <button id="videoAskAgentBtn" class="primary" type="button" data-i18n="video_launch_ai"></button>
+        <span class="muted" data-i18n="video_ai_hint"></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" data-i18n="video_new_project"></div>
+      <div class="grid">
+        <label><span data-i18n="video_project_name"></span><input id="vpName" type="text" placeholder="launch-promo"></label>
+        <label><span data-i18n="video_template"></span><select id="vpTemplate"></select></label>
+        <label><span data-i18n="video_title_label"></span><input id="vpTitle" type="text" data-i18n-placeholder="video_title_ph"></label>
+        <label><span data-i18n="video_lang"></span>
+          <select id="vpLang">
+            <option value="ar">العربية (RTL)</option>
+            <option value="en">English (LTR)</option>
+          </select>
+        </label>
+      </div>
+      <div class="row-inline">
+        <button id="vpCreateBtn" class="primary" type="button" data-i18n="video_create_btn"></button>
+        <span id="vpCreateMsg" class="muted bidi"></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" data-i18n="video_projects"></div>
+      <ul id="videoProjectList" class="list"></ul>
+    </div>
+
+    <div class="card hidden" id="videoWorkspaceCard">
+      <div class="card-title">
+        <span id="vwTitle"></span>
+        <span class="row-inline tight">
+          <button id="vwStillBtn" class="ghost small" type="button" data-i18n="video_look_test"></button>
+          <button id="vwRenderBtn" class="primary small" type="button" data-i18n="video_render_mp4"></button>
+          <button id="vwMontageBtn" class="ghost small hidden" type="button" data-i18n="video_run_montage"></button>
+        </span>
+      </div>
+      <p id="vwJobStatus" class="muted bidi"></p>
+      <div class="video-stage-wrap">
+        <iframe id="vwPreviewFrame" class="video-preview-frame" sandbox="allow-scripts" title="Live Video Preview"></iframe>
+      </div>
+      <div id="vwMediaBox" class="video-media-box hidden">
+        <video id="vwVideoPlayer" class="video-player hidden" controls playsinline></video>
+        <img id="vwStillImg" class="video-still hidden" alt="Look-test / QA sheet">
+        <div class="row-inline">
+          <span id="vwMediaLabel" class="muted ltr"></span>
+          <span class="spacer"></span>
+          <button id="vwDownloadMedia" class="ghost small" type="button" data-i18n="download"></button>
+        </div>
+      </div>
+      <div class="video-editor-hdr">
+        <label class="muted" for="vwSettingsEditor" id="vwEditorLabel">settings.js</label>
+        <button id="vwSaveSettingsBtn" class="ghost small" type="button" data-i18n="video_save_settings"></button>
+      </div>
+      <textarea id="vwSettingsEditor" class="code-editor ltr" rows="10"></textarea>
+      <div id="vwRendersChips" class="chips"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" data-i18n="video_montage_tools"></div>
+      <p class="muted" data-i18n="video_montage_hint"></p>
+      <ul id="videoMediaList" class="list files"></ul>
     </div>
   </section>
 

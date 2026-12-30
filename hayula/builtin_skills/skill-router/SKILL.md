@@ -37,6 +37,10 @@ Do not ask the user to choose a skill. Ask only if the *desired result* is uncle
 | Production is down now | `incident-response` | `debugging` |
 | Numbers to a chart | `dataviz` | `data-analysis` |
 | Boxes and arrows | `diagrams` | `dataviz` |
+| Motion graphics / promo video from scratch in code | `video-making` | `video-montage` |
+| 3D animated film or cartoon in code (no Blender) | `video-3d-director` | `video-making` |
+| Edit/cut existing raw footage, remove silence, burn captions | `video-montage` | `video-making` |
+| HeyGen HyperFrames CLI, sub-compositions, batch HTML-to-MP4 | `hyperframes-studio` | `video-montage` |
 
 Edit this table to match the skills actually installed.
 

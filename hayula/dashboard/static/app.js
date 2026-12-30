@@ -33,7 +33,26 @@ const I18N = {
     empty_folder: 'المجلد فارغ.', uploading: 'جارٍ الرفع…', uploaded: 'تم الرفع:', exists_overwrite: 'الملف موجود مسبقاً. هل تريد استبداله؟',
     attach: '📎 إرفاق ملفات', attached: 'الملفات المرفقة (في مساحة العمل):',
     skills_hint: 'المهارات هي تعليمات جاهزة يستدعيها الوكيل عند الحاجة. أضف مهاراتك في هذا المجلد أو اطلب من الوكيل: «أنشئ مهارة لـ…».',
-    no_skills: 'لا توجد مهارات مضافة.', skills_off: 'المهارات معطّلة (skills.enabled: false).', skill_files: 'ملفات'
+    no_skills: 'لا توجد مهارات مضافة.', skills_off: 'المهارات معطّلة (skills.enabled: false).', skill_files: 'ملفات',
+    tab_video: '🎬 استوديو الفيديو', video_studio_title: '🎬 استوديو هيولى للفيديو (موشن جرافيك · 3D · مونتاج)',
+    video_ai_director: '✨ المخرج الذكي (تصميم وتوليد ومونتاج بالذكاء الاصطناعي)',
+    video_prompt_placeholder: 'صف الفيديو المطلوب… مثال: اصنع فيديو موشن جرافيك عربي 15 ثانية للتعريف بمنصة هيولى، أو قم بمونتاج الفيديو المرفق وقص الصمت وأضف كابشن',
+    video_mode: 'نوع المشروع', vmode_motion: 'موشن جرافيك وتصميم من الصفر (HTML/GSAP)',
+    vmode_3d: 'فيلم 3D / كرتون بالكود (بدون Blender)', vmode_montage: 'مونتاج وتقطيع لقطات جاهزة (FFmpeg)',
+    vmode_hyperframes: 'HyperFrames (HTML + GSAP + تصدير تايملاين)',
+    video_aspect: 'المقاس / الأبعاد', video_launch_ai: '🎬 ابدأ الإخراج بالوكيل',
+    video_ai_hint: 'يفتح تبويب التشغيل ويحمّل المهارة المناسبة تلقائياً.',
+    video_new_project: '🧩 إنشاء مشروع فوري من قالب جاهز (محلياً بدون API)',
+    video_project_name: 'اسم المشروع', video_template: 'القالب', video_title_label: 'العنوان الرئيسي',
+    video_title_ph: 'مثال: إطلاق هيولى 2026', video_lang: 'اللغة', video_create_btn: 'إنشاء المشروع',
+    video_projects: '📁 مشاريع الفيديو في مساحة العمل', video_no_projects: 'لا توجد مشاريع فيديو بعد — أنشئ واحداً بالأعلى أو اطلب من المخرج الذكي.',
+    video_look_test: '🖼 لقطة معاينة (Look-Test)', video_render_mp4: '🎥 تصدير MP4',
+    video_run_montage: '✂️ تجميع المونتاج', video_save_settings: '💾 حفظ وتحديث المعاينة',
+    video_montage_tools: '✂️ أدوات المونتاج السريعة لملفات مساحة العمل',
+    video_montage_hint: 'ارفع فيديوهاتك من تبويب «الملفات» ثم اضغط هنا لقص الصمت تلقائياً أو إنشاء لوحة مراجعة بصرية.',
+    video_no_media: 'لا توجد ملفات فيديو (.mp4 / .mov) في مساحة العمل بعد.',
+    video_cut_silence: 'قص الصمت', video_filmstrip: 'لوحة مراجعة', video_play: 'تشغيل',
+    video_saved_ok: 'تم الحفظ وتحديث المعاينة الحية.'
   },
   en: {
     auth_error: 'Missing or wrong access token. Open the link printed in the terminal by `hayula dashboard`.',
@@ -56,7 +75,26 @@ const I18N = {
     empty_folder: 'This folder is empty.', uploading: 'Uploading…', uploaded: 'Uploaded:', exists_overwrite: 'This file exists. Replace it?',
     attach: '📎 Attach files', attached: 'Attached files (in the workspace):',
     skills_hint: 'Skills are instructions the agent loads when a task matches. Add your own in this folder, or ask the agent: "make a skill for…".',
-    no_skills: 'No skills.', skills_off: 'Skills are turned off (skills.enabled: false).', skill_files: 'files'
+    no_skills: 'No skills.', skills_off: 'Skills are turned off (skills.enabled: false).', skill_files: 'files',
+    tab_video: '🎬 Video Studio', video_studio_title: '🎬 Hayula Video Studio (Motion Graphics · 3D · Montage)',
+    video_ai_director: '✨ AI Video Director (Generate, Design & Edit)',
+    video_prompt_placeholder: 'Describe your video… e.g. Create a 15s product launch motion-graphics promo, or edit raw.mp4 by cutting silence and adding captions',
+    video_mode: 'Pipeline', vmode_motion: 'Motion Graphics from Scratch (HTML/GSAP)',
+    vmode_3d: 'Code-Only 3D Cinema / Cartoon (No Blender)', vmode_montage: 'Raw Footage Montage & Editing (FFmpeg)',
+    vmode_hyperframes: 'HyperFrames (HTML + GSAP + Timeline Export)',
+    video_aspect: 'Aspect Ratio', video_launch_ai: '🎬 Direct with AI Agent',
+    video_ai_hint: 'Switches to the Run tab with the matching Video Studio skill pre-loaded.',
+    video_new_project: '🧩 Instant Project from Template (100% Local)',
+    video_project_name: 'Project name', video_template: 'Template', video_title_label: 'Main title',
+    video_title_ph: 'e.g. Hayula Launch 2026', video_lang: 'Language', video_create_btn: 'Create project',
+    video_projects: '📁 Video Projects in Workspace', video_no_projects: 'No video projects yet — create one above or ask the AI Director.',
+    video_look_test: '🖼 Look-Test Still', video_render_mp4: '🎥 Render MP4',
+    video_run_montage: '✂️ Assemble Montage', video_save_settings: '💾 Save & Refresh Preview',
+    video_montage_tools: '✂️ Quick Montage Tools for Workspace Clips',
+    video_montage_hint: 'Upload raw clips in the Files tab, then auto-cut dead air or generate a visual filmstrip here.',
+    video_no_media: 'No video files (.mp4 / .mov) in workspace yet.',
+    video_cut_silence: 'Cut silence', video_filmstrip: 'Filmstrip', video_play: 'Play',
+    video_saved_ok: 'Saved & refreshed live preview.'
   }
 }
 let LANG = localStorage.getItem('hayula_lang') || 'ar'
@@ -417,6 +455,176 @@ async function refreshStatus () {
   } catch (e) {}
 }
 
+// ---- video studio tab ----
+let activeVideoProject = null
+let activeVideoEditorFile = 'settings.js'
+let activeMediaRel = ''
+let activeMediaBlobUrl = ''
+
+function revokeMediaBlob () {
+  if (activeMediaBlobUrl) {
+    URL.revokeObjectURL(activeMediaBlobUrl)
+    activeMediaBlobUrl = ''
+  }
+}
+
+async function previewMediaBlob (rel) {
+  const r = await fetch('/api/video/media?path=' + encodeURIComponent(rel), {
+    headers: { Authorization: 'Bearer ' + TOKEN }
+  })
+  if (!r.ok) {
+    const d = await r.json().catch(() => ({}))
+    throw new Error(d.error || ('HTTP ' + r.status))
+  }
+  const blob = await r.blob()
+  revokeMediaBlob()
+  activeMediaBlobUrl = URL.createObjectURL(blob)
+  activeMediaRel = rel
+  const box = document.getElementById('vwMediaBox')
+  const vid = document.getElementById('vwVideoPlayer')
+  const img = document.getElementById('vwStillImg')
+  box.classList.remove('hidden')
+  document.getElementById('vwMediaLabel').textContent = rel
+  if (blob.type.startsWith('video/')) {
+    img.classList.add('hidden')
+    vid.classList.remove('hidden')
+    vid.src = activeMediaBlobUrl
+  } else {
+    vid.classList.add('hidden')
+    vid.removeAttribute('src')
+    img.classList.remove('hidden')
+    img.src = activeMediaBlobUrl
+  }
+}
+
+async function pollVideoJob (jobId, statusEl, onDone) {
+  for (let i = 0; i < 600; i++) {
+    const job = await api('/video/jobs/' + encodeURIComponent(jobId)).catch(() => null)
+    if (!job) return
+    const pct = Math.round((job.progress || 0) * 100)
+    statusEl.textContent = `${job.kind} · ${job.status} (${pct}%) — ${job.message || ''}`
+    if (job.status === 'completed' || job.status === 'error') {
+      if (job.status === 'error') statusEl.textContent = '❌ ' + (job.error || job.message)
+      if (onDone) await onDone(job)
+      return
+    }
+    await new Promise(resolve => setTimeout(resolve, 650))
+  }
+}
+
+async function runVideoJob (payload) {
+  const statusEl = document.getElementById('vwJobStatus')
+  document.getElementById('videoWorkspaceCard').classList.remove('hidden')
+  statusEl.textContent = t('running')
+  try {
+    const { job_id: jobId } = await api('/video/render', payload)
+    await pollVideoJob(jobId, statusEl, async (job) => {
+      if (job.status === 'completed' && job.result) {
+        const outRel = job.result.output_rel || job.result.contact_sheet_rel
+        if (outRel) await previewMediaBlob(outRel).catch(() => {})
+        if (activeVideoProject) await openVideoProject(activeVideoProject)
+        await loadVideoStudio()
+      }
+    })
+  } catch (e) {
+    statusEl.textContent = '❌ ' + e.message
+  }
+}
+
+async function openVideoProject (rel) {
+  const data = await api('/video/project?path=' + encodeURIComponent(rel)).catch(() => null)
+  if (!data) return
+  activeVideoProject = data.path
+  const card = document.getElementById('videoWorkspaceCard')
+  card.classList.remove('hidden')
+  const meta = data.project || {}
+  document.getElementById('vwTitle').textContent = `🎬 ${meta.name || data.path} · ${meta.width || 1920}×${meta.height || 1080} @ ${meta.fps || 30}fps`
+  const frame = document.getElementById('vwPreviewFrame')
+  frame.srcdoc = data.preview_html || ''
+  const isMontage = Boolean(data.edit_plan && !data.settings_js) || meta.category === 'montage'
+  activeVideoEditorFile = (meta.category === 'montage' && data.edit_plan) ? 'edit_plan.json' : 'settings.js'
+  document.getElementById('vwEditorLabel').textContent = activeVideoEditorFile
+  document.getElementById('vwSettingsEditor').value = activeVideoEditorFile === 'edit_plan.json' ? data.edit_plan : data.settings_js
+  document.getElementById('vwMontageBtn').classList.toggle('hidden', !data.edit_plan)
+  const chips = document.getElementById('vwRendersChips')
+  chips.replaceChildren()
+  for (const r of [...(data.renders || []), ...(data.stills || [])]) {
+    const ch = el('span', 'chip clickable ltr', (r.endsWith('.mp4') || r.endsWith('.webm') ? '🎥 ' : '🖼 ') + r.split('/').pop())
+    ch.onclick = () => previewMediaBlob(r).catch(e => { document.getElementById('vwJobStatus').textContent = '❌ ' + e.message })
+    chips.append(ch)
+  }
+  if (!isMontage && data.renders && data.renders.length && !activeMediaRel) {
+    previewMediaBlob(data.renders[0]).catch(() => {})
+  }
+}
+
+async function loadVideoStudio () {
+  const data = await api('/video/status').catch(() => null)
+  if (!data) return
+  const bar = document.getElementById('videoDoctorBar')
+  bar.replaceChildren()
+  const doc = data.doctor || {}
+  const tools = doc.tools || {}
+  const badges = [
+    ['FFmpeg', tools.ffmpeg && tools.ffmpeg.available],
+    ['Playwright/Chromium', tools.playwright && tools.playwright.available],
+    ['HyperFrames (npx)', tools.hyperframes && (tools.hyperframes.available || tools.hyperframes.npx_available)],
+    ['Local TTS', (tools.edge_tts && tools.edge_tts.available) || (tools.piper && tools.piper.available)],
+    ['Whisper STT', tools.whisper && tools.whisper.available]
+  ]
+  for (const [label, ok] of badges) {
+    bar.append(el('span', 'chip ' + (ok ? 'ok' : 'warn'), (ok ? '✓ ' : '⚠ ') + label))
+  }
+  const recs = doc.recommendations || []
+  document.getElementById('videoDoctorHint').textContent = recs.length ? recs[0] : ''
+
+  const tplSel = document.getElementById('vpTemplate')
+  const prevTpl = tplSel.value
+  tplSel.replaceChildren()
+  for (const tpl of data.templates || []) {
+    const label = LANG === 'ar' ? `${tpl.name} (${tpl.default_aspect})` : `${tpl.name_en} (${tpl.default_aspect})`
+    tplSel.append(new Option(label, tpl.id))
+  }
+  if (prevTpl) tplSel.value = prevTpl
+
+  const plist = document.getElementById('videoProjectList')
+  plist.replaceChildren()
+  if (!(data.projects || []).length) {
+    plist.append(el('li', 'muted', t('video_no_projects')))
+  }
+  for (const p of data.projects || []) {
+    const li = el('li')
+    const head = el('div')
+    head.append(el('strong', 'bidi', p.name), el('span', 'src', `${p.template} · ${p.width}×${p.height}`))
+    const sub = el('div', 'muted ltr', `${p.path} · ${p.renders.length} MP4 · ${p.stills.length} stills`)
+    li.append(head, sub)
+    li.onclick = () => openVideoProject(p.path)
+    plist.append(li)
+  }
+
+  const mlist = document.getElementById('videoMediaList')
+  mlist.replaceChildren()
+  if (!(data.media || []).length) {
+    mlist.append(el('li', 'muted', t('video_no_media')))
+  }
+  for (const m of data.media || []) {
+    const li = el('li')
+    const name = el('span', 'name')
+    name.append(el('span', '', '🎞 '), el('span', 'bidi', m.path))
+    const playBtn = el('button', 'ghost small', t('video_play'))
+    playBtn.onclick = () => {
+      document.getElementById('videoWorkspaceCard').classList.remove('hidden')
+      previewMediaBlob(m.path).catch(e => { document.getElementById('vwJobStatus').textContent = '❌ ' + e.message })
+    }
+    const cutBtn = el('button', 'ghost small', t('video_cut_silence'))
+    cutBtn.onclick = () => runVideoJob({ kind: 'cut_silence', path: m.path })
+    const fsBtn = el('button', 'ghost small', t('video_filmstrip'))
+    fsBtn.onclick = () => runVideoJob({ kind: 'filmstrip', path: m.path })
+    li.append(name, el('span', 'size ltr', fmtSize(m.size)), playBtn, cutBtn, fsBtn)
+    mlist.append(li)
+  }
+}
+
 // ---- init ----
 document.addEventListener('DOMContentLoaded', () => {
   applyLang()
@@ -431,6 +639,7 @@ document.addEventListener('DOMContentLoaded', () => {
       document.querySelectorAll('.tab, .tab-content').forEach(x => x.classList.remove('active'))
       btn.classList.add('active')
       document.getElementById('tab-' + btn.dataset.tab).classList.add('active')
+      if (btn.dataset.tab === 'video') loadVideoStudio()
       if (btn.dataset.tab === 'history') loadRuns()
       if (btn.dataset.tab === 'memory') loadMemory()
       if (btn.dataset.tab === 'files') loadFiles()
@@ -448,6 +657,63 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('saveSettings').onclick = saveSettings
   document.getElementById('refreshFiles').onclick = () => loadFiles()
   document.getElementById('refreshSkills').onclick = loadSkills
+  document.getElementById('refreshVideo').onclick = loadVideoStudio
+  document.getElementById('videoAskAgentBtn').onclick = () => {
+    const prompt = document.getElementById('videoPrompt').value.trim()
+    if (!prompt) return
+    const skill = document.getElementById('videoMode').value
+    const aspect = document.getElementById('videoAspect').value
+    const task = `Use the \`${skill}\` skill (aspect ratio ${aspect}). ${prompt}`
+    document.getElementById('taskInput').value = task
+    document.querySelector('.tab[data-tab="run"]').click()
+    startRun()
+  }
+  document.getElementById('vpCreateBtn').onclick = async () => {
+    const msg = document.getElementById('vpCreateMsg')
+    const name = document.getElementById('vpName').value.trim() || ('video-' + Date.now().toString().slice(-4))
+    msg.textContent = t('running')
+    try {
+      const res = await api('/video/projects', {
+        name,
+        template: document.getElementById('vpTemplate').value,
+        aspect: document.getElementById('videoAspect').value,
+        lang: document.getElementById('vpLang').value,
+        title: document.getElementById('vpTitle').value.trim()
+      })
+      msg.textContent = '✓ ' + res.path
+      await loadVideoStudio()
+      await openVideoProject(res.path)
+    } catch (e) {
+      msg.textContent = '❌ ' + e.message
+    }
+  }
+  document.getElementById('vwSaveSettingsBtn').onclick = async () => {
+    if (!activeVideoProject) return
+    const statusEl = document.getElementById('vwJobStatus')
+    try {
+      await api('/video/project/settings', {
+        path: activeVideoProject,
+        file: activeVideoEditorFile,
+        content: document.getElementById('vwSettingsEditor').value
+      })
+      statusEl.textContent = '✓ ' + t('video_saved_ok')
+      await openVideoProject(activeVideoProject)
+    } catch (e) {
+      statusEl.textContent = '❌ ' + e.message
+    }
+  }
+  document.getElementById('vwStillBtn').onclick = () => {
+    if (activeVideoProject) runVideoJob({ kind: 'still', path: activeVideoProject, at: 1.5 })
+  }
+  document.getElementById('vwRenderBtn').onclick = () => {
+    if (activeVideoProject) runVideoJob({ kind: 'render', path: activeVideoProject, engine: 'auto' })
+  }
+  document.getElementById('vwMontageBtn').onclick = () => {
+    if (activeVideoProject) runVideoJob({ kind: 'montage', path: activeVideoProject })
+  }
+  document.getElementById('vwDownloadMedia').onclick = () => {
+    if (activeMediaRel) downloadFile(activeMediaRel).catch(() => {})
+  }
   const uploadInput = document.getElementById('uploadInput')
   document.getElementById('uploadBtn').onclick = () => uploadInput.click()
   uploadInput.onchange = async () => {

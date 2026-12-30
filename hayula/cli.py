@@ -17,7 +17,7 @@ from hayula.config import PROVIDERS, find_config, load_config, resolve_model
 from hayula.i18n import T, detect_language
 from hayula.safety import TerminalApprover
 
-SUBCOMMANDS = ("run", "dashboard", "setup", "runs", "memory", "skills", "update", "version")
+SUBCOMMANDS = ("run", "dashboard", "setup", "runs", "memory", "skills", "video", "update", "version")
 DEFAULT_REPO = "https://github.com/yahyasaqban-lab/hayula-agents"
 
 
@@ -331,6 +331,126 @@ def cmd_update(args) -> int:
         os.unlink(tmp)
 
 
+def cmd_video(args) -> int:
+    from pathlib import Path
+
+    from hayula import video_studio as vs
+    from hayula.config import workspace_path
+
+    cfg, _ = load_config(getattr(args, "config", None))
+    ws_root = workspace_path(cfg)
+    action = args.video_action
+
+    if action == "doctor":
+        info = vs.doctor()
+        if args.json:
+            print(json.dumps(info, ensure_ascii=False, indent=2))
+            return 0
+        print("🎬 Hayula Video Studio — Environment Doctor")
+        print("───────────────────────────────────────────")
+        for k, v in info["ready"].items():
+            print(f"  {'✅' if v else '⚠ '} {k}")
+        print("\nTools:")
+        for name, td in info["tools"].items():
+            state = "OK" if td["available"] else "missing"
+            extra = f" ({td.get('path') or td.get('version')})" if td.get("path") or td.get("version") else ""
+            print(f"  • {name:<12} {state}{extra}")
+        hooks = [k for k, v in info["ai_hooks"].items() if v]
+        print(f"\nAI Media Hooks configured: {', '.join(hooks) if hooks else '(none — 100% local mode)'}")
+        if info["recommendations"]:
+            print("\nNext steps:")
+            for r in info["recommendations"]:
+                print(f"  → {r}")
+        return 0
+
+    if action == "templates":
+        tpls = vs.list_templates()
+        if args.json:
+            print(json.dumps(tpls, ensure_ascii=False, indent=2))
+            return 0
+        for tpl in tpls:
+            print(f"{tpl['id']:<20} [{tpl['category']:<15}] {tpl['default_aspect']}  {tpl['name_en']} — {tpl['name']}")
+        return 0
+
+    if action == "init":
+        res = vs.init_project(
+            ws_root,
+            args.name,
+            template_id=args.template,
+            aspect=args.aspect,
+            lang=args.lang,
+            title=args.title or "",
+            subtitle=args.subtitle or "",
+            duration=args.duration,
+            fps=args.fps,
+        )
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        return 0
+
+    if action == "still":
+        target = Path(args.target).expanduser().resolve()
+        out = Path(args.out).expanduser().resolve() if args.out else (
+            (target if target.is_dir() else target.parent) / "renders" / "look_test.png"
+        )
+        res = vs.render_look_test(target, out, time_s=args.at, width=args.width, height=args.height)
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        return 0
+
+    if action == "render":
+        target = Path(args.target).expanduser().resolve()
+        out = Path(args.out).expanduser().resolve() if args.out else (
+            (target if target.is_dir() else target.parent) / "renders" / "output.mp4"
+        )
+        res = vs.render_html_video(
+            target,
+            out,
+            engine=args.engine,
+            width=args.width,
+            height=args.height,
+            fps=args.fps,
+            duration=args.duration,
+            crf=args.crf,
+        )
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        return 0
+
+    if action == "montage":
+        plan = Path(args.plan).expanduser().resolve()
+        out = Path(args.out).expanduser().resolve() if args.out else plan.parent / "renders" / "montage.mp4"
+        res = vs.montage_assemble(plan, out)
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        return 0
+
+    if action == "cut-silence":
+        inp = Path(args.input).expanduser().resolve()
+        out = Path(args.out).expanduser().resolve() if args.out else inp.with_name(f"{inp.stem}_clean.mp4")
+        res = vs.auto_cut_silence(inp, out, noise_db=args.noise_db, min_silence_s=args.min_silence, pad_s=args.pad)
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        return 0
+
+    if action == "filmstrip":
+        inp = Path(args.input).expanduser().resolve()
+        out = Path(args.out).expanduser().resolve() if args.out else inp.with_name(f"{inp.stem}_filmstrip.png")
+        res = vs.extract_filmstrip(inp, out, cols=args.cols, rows=args.rows)
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        return 0
+
+    if action == "verify":
+        inp = Path(args.input).expanduser().resolve()
+        sheet = Path(args.contact_sheet).expanduser().resolve() if args.contact_sheet else None
+        res = vs.verify_video(inp, expected_width=args.width, expected_height=args.height, contact_sheet_out=sheet)
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        return 0 if res["valid"] else 1
+
+    if action == "tts":
+        out = Path(args.out).expanduser().resolve()
+        res = vs.generate_voiceover(args.text, out, lang=args.lang, voice=args.voice or "", provider=args.provider)
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        return 0
+
+    return 2
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="hayula", description="Hayula Agents — autonomous AI agent")
     p.add_argument("--version", "-v", action="version", version=f"Hayula Agents {__version__}")
@@ -379,6 +499,84 @@ def build_parser() -> argparse.ArgumentParser:
     k.add_argument("--force", action="store_true", help="install: replace an existing skill")
     k.add_argument("--config", "-c")
     k.set_defaults(fn=cmd_skills)
+
+    vid = sub.add_parser("video", help="Hayula Video Studio: templates, HTML/3D rendering, montage & QA")
+    vsub = vid.add_subparsers(dest="video_action", required=True)
+
+    vd = vsub.add_parser("doctor", help="check FFmpeg, Playwright, HyperFrames & optional AI media tools")
+    vd.add_argument("--json", action="store_true")
+    vd.set_defaults(fn=cmd_video)
+
+    vt = vsub.add_parser("templates", help="list built-in Video Studio templates")
+    vt.add_argument("--json", action="store_true")
+    vt.set_defaults(fn=cmd_video)
+
+    vi = vsub.add_parser("init", help="scaffold a new Video Studio project in workspace/videos/")
+    vi.add_argument("name", help="project name")
+    vi.add_argument("--template", "-t", default="motion-promo-ar")
+    vi.add_argument("--aspect", "-a", default="16:9")
+    vi.add_argument("--lang", choices=["ar", "en"])
+    vi.add_argument("--title", default="")
+    vi.add_argument("--subtitle", default="")
+    vi.add_argument("--duration", type=float)
+    vi.add_argument("--fps", type=int)
+    vi.add_argument("--config", "-c")
+    vi.set_defaults(fn=cmd_video)
+
+    vs_cmd = vsub.add_parser("still", help="render a single look-test PNG frame")
+    vs_cmd.add_argument("target", help="project directory or HTML file")
+    vs_cmd.add_argument("--at", type=float, default=1.5, help="timestamp in seconds")
+    vs_cmd.add_argument("--out", "-o")
+    vs_cmd.add_argument("--width", type=int)
+    vs_cmd.add_argument("--height", type=int)
+    vs_cmd.set_defaults(fn=cmd_video)
+
+    vr = vsub.add_parser("render", help="render HTML/GSAP/3D project to MP4")
+    vr.add_argument("target", help="project directory or HTML file")
+    vr.add_argument("--out", "-o")
+    vr.add_argument("--engine", choices=["auto", "playwright", "hyperframes"], default="auto")
+    vr.add_argument("--width", type=int)
+    vr.add_argument("--height", type=int)
+    vr.add_argument("--fps", type=int)
+    vr.add_argument("--duration", type=float)
+    vr.add_argument("--crf", type=int, default=18)
+    vr.set_defaults(fn=cmd_video)
+
+    vm = vsub.add_parser("montage", help="assemble raw clips from edit_plan.json")
+    vm.add_argument("plan", help="path to edit_plan.json")
+    vm.add_argument("--out", "-o")
+    vm.set_defaults(fn=cmd_video)
+
+    vc = vsub.add_parser("cut-silence", help="remove silent dead air from a raw video")
+    vc.add_argument("input", help="input video file")
+    vc.add_argument("--out", "-o")
+    vc.add_argument("--noise-db", type=float, default=-32.0)
+    vc.add_argument("--min-silence", type=float, default=0.45)
+    vc.add_argument("--pad", type=float, default=0.10)
+    vc.set_defaults(fn=cmd_video)
+
+    vf = vsub.add_parser("filmstrip", help="generate a tiled contact sheet PNG for visual review")
+    vf.add_argument("input", help="input video file")
+    vf.add_argument("--out", "-o")
+    vf.add_argument("--cols", type=int, default=4)
+    vf.add_argument("--rows", type=int, default=3)
+    vf.set_defaults(fn=cmd_video)
+
+    vv = vsub.add_parser("verify", help="validate MP4 streams, resolution, codec & frame motion")
+    vv.add_argument("input", help="video file to inspect")
+    vv.add_argument("--width", type=int)
+    vv.add_argument("--height", type=int)
+    vv.add_argument("--contact-sheet", help="optional path to write a QA contact sheet PNG")
+    vv.set_defaults(fn=cmd_video)
+
+    vtts = vsub.add_parser("tts", help="generate voiceover audio (local edge-tts or optional cloud API)")
+    vtts.add_argument("text", help="narration text")
+    vtts.add_argument("--out", "-o", required=True)
+    vtts.add_argument("--lang", choices=["ar", "en"], default="ar")
+    vtts.add_argument("--voice", default="")
+    vtts.add_argument("--provider", choices=["auto", "edge-tts", "elevenlabs", "openai"], default="auto")
+    vtts.set_defaults(fn=cmd_video)
+
     u = sub.add_parser("update", help="update from a verified release archive")
     u.add_argument("--ref", default=f"v{__version__}", help="release tag (default: current version)")
     u.add_argument("--sha256", help="expected SHA-256 of the archive")

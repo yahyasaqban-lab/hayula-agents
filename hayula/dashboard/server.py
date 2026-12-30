@@ -29,7 +29,7 @@ import urllib.request
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Callable
+from typing import Any, Callable
 from urllib.parse import parse_qs, quote, urlparse
 
 from hayula import __version__
@@ -44,8 +44,20 @@ STATIC_FILES = {"/": ("index.html", "text/html; charset=utf-8"),
                 "/rich-ui.js": ("rich-ui.js", "text/javascript; charset=utf-8"),
                 "/style.css": ("style.css", "text/css; charset=utf-8")}
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; "
-       "font-src https://fonts.gstatic.com; connect-src 'self'; img-src 'self' data:; "
+       "font-src https://fonts.gstatic.com; connect-src 'self'; img-src 'self' data: blob:; "
+       "media-src 'self' blob:; frame-src 'self' blob:; "
        "frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+VIDEO_MEDIA_TYPES = {
+    ".mp4": "video/mp4",
+    ".webm": "video/webm",
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".gif": "image/gif",
+    ".mp3": "audio/mpeg",
+    ".wav": "audio/wav",
+    ".m4a": "audio/mp4",
+}
 MAX_BODY = 1_000_000
 MAX_UPLOAD = 200 * 1024 * 1024
 CHUNK = 1024 * 1024
@@ -117,6 +129,7 @@ class Dashboard:
         self.token = token or secrets.token_urlsafe(32)
         self.agent_factory = agent_factory
         self.runs: dict[str, LiveRun] = {}
+        self.video_jobs: dict[str, Any] = {}
         self.allowed_hosts: set[str] = set()
 
     # -- config -------------------------------------------------------------
@@ -305,6 +318,186 @@ class Dashboard:
                 "ollama": ollama, "python": sys.version.split()[0], "runs_dir": str(runs_dir()),
                 "active_runs": [r for r, live in self.runs.items() if not live.done]}
 
+    # -- video studio -------------------------------------------------------
+
+    def video_status(self) -> dict:
+        from hayula import video_studio as vs
+
+        ws = self.workspace()
+        ws.root.mkdir(parents=True, exist_ok=True)
+        discovered = vs.discover_projects(ws.root)
+        return {
+            "doctor": vs.doctor(),
+            "templates": vs.list_templates(),
+            "projects": discovered["projects"],
+            "media": discovered["media"],
+            "jobs": [j.to_dict() for j in list(self.video_jobs.values())[-12:]],
+        }
+
+    def video_create_project(self, data: dict) -> dict:
+        from hayula import video_studio as vs
+
+        ws = self.workspace()
+        ws.root.mkdir(parents=True, exist_ok=True)
+        name = str(data.get("name") or "").strip()
+        if not name:
+            raise ValueError("project name is required")
+        return vs.init_project(
+            ws.root,
+            name=name,
+            template_id=str(data.get("template") or "motion-promo-ar"),
+            aspect=str(data.get("aspect") or "16:9"),
+            lang=str(data.get("lang")) if data.get("lang") else None,
+            title=str(data.get("title") or ""),
+            subtitle=str(data.get("subtitle") or ""),
+            duration=float(data["duration"]) if data.get("duration") else None,
+            fps=int(data["fps"]) if data.get("fps") else None,
+        )
+
+    def video_get_project(self, rel: str) -> dict:
+        ws = self.workspace()
+        folder = ws.resolve(rel)
+        if not folder.is_dir():
+            raise FileNotFoundError(rel)
+        meta = {}
+        if (folder / "project.json").is_file():
+            try:
+                meta = json.loads((folder / "project.json").read_text(encoding="utf-8"))
+            except Exception:
+                meta = {}
+        settings_js = (folder / "settings.js").read_text(encoding="utf-8", errors="replace") if (folder / "settings.js").is_file() else ""
+        edit_plan = (folder / "edit_plan.json").read_text(encoding="utf-8", errors="replace") if (folder / "edit_plan.json").is_file() else ""
+        preview_html = ""
+        if (folder / "index.html").is_file():
+            raw_html = (folder / "index.html").read_text(encoding="utf-8", errors="replace")
+            # Inline settings.js so sandboxed iframe srcdoc can preview without network/origin access
+            if settings_js and '<script src="./settings.js"></script>' in raw_html:
+                safe_js = settings_js.replace("</script>", "<\\/script>")
+                preview_html = raw_html.replace('<script src="./settings.js"></script>', f"<script>\n{safe_js}\n</script>", 1)
+            else:
+                preview_html = raw_html
+        renders = sorted(
+            (web_path(ws, p) for p in folder.rglob("*") if p.is_file() and p.suffix.lower() in (".mp4", ".webm")),
+            reverse=True,
+        )
+        stills = sorted(
+            (web_path(ws, p) for p in folder.rglob("*") if p.is_file() and p.suffix.lower() in (".png", ".jpg", ".jpeg")),
+            reverse=True,
+        )
+        return {
+            "path": web_path(ws, folder),
+            "project": meta,
+            "settings_js": settings_js,
+            "edit_plan": edit_plan,
+            "preview_html": preview_html,
+            "renders": renders[:30],
+            "stills": stills[:30],
+        }
+
+    def video_save_settings(self, data: dict) -> dict:
+        ws = self.workspace()
+        rel = str(data.get("path") or "").strip()
+        if not rel:
+            raise ValueError("path is required")
+        folder = ws.resolve(rel)
+        if not folder.is_dir():
+            raise FileNotFoundError(rel)
+        kind = str(data.get("file") or "settings.js")
+        if kind not in ("settings.js", "edit_plan.json"):
+            raise ValueError("only settings.js or edit_plan.json can be edited here")
+        content = str(data.get("content") or "")
+        if len(content.encode("utf-8")) > 250_000:
+            raise ValueError("file content exceeds 250 KB limit")
+        if kind == "edit_plan.json":
+            json.loads(content)  # validate JSON before writing
+        target = ws.resolve(str(folder / kind))
+        target.write_text(content, encoding="utf-8")
+        return {"ok": True, "path": web_path(ws, target)}
+
+    def video_start_job(self, data: dict) -> dict:
+        from hayula import video_studio as vs
+
+        ws = self.workspace()
+        kind = str(data.get("kind") or "render").strip().lower()
+        if kind not in ("still", "render", "cut_silence", "montage", "filmstrip", "verify"):
+            raise ValueError(f"unsupported video job kind: {kind!r}")
+        rel = str(data.get("path") or "").strip()
+        if not rel:
+            raise ValueError("path is required")
+        target = ws.resolve(rel)
+        if not target.exists():
+            raise FileNotFoundError(rel)
+
+        job_id = f"vid-{secrets.token_hex(4)}"
+        job = vs.RenderJob(job_id=job_id, kind=kind, target=web_path(ws, target), message="Starting...")
+        self.video_jobs[job_id] = job
+
+        def progress(pct: float, msg: str) -> None:
+            job.progress = max(0.0, min(1.0, float(pct)))
+            job.message = msg
+
+        def work() -> None:
+            try:
+                ts = time.strftime("%Y%m%d-%H%M%S")
+                if kind == "still":
+                    at_s = float(data.get("at") if data.get("at") is not None else 1.5)
+                    out = (target if target.is_dir() else target.parent) / "renders" / f"look_test_{ts}.png"
+                    res = vs.render_look_test(target, out, time_s=at_s)
+                    res["output_rel"] = web_path(ws, Path(res["output"]))
+                elif kind == "render":
+                    engine = str(data.get("engine") or "auto")
+                    out = (target if target.is_dir() else target.parent) / "renders" / f"render_{ts}.mp4"
+                    res = vs.render_html_video(target, out, engine=engine, progress_cb=progress)
+                    res["output_rel"] = web_path(ws, Path(res["output"]))
+                    sheet = out.with_name(f"qa_{ts}.png")
+                    qa = vs.verify_video(out, contact_sheet_out=sheet)
+                    qa["contact_sheet_rel"] = web_path(ws, sheet) if sheet.is_file() else None
+                    res["qa"] = qa
+                elif kind == "cut_silence":
+                    out = target.with_name(f"{target.stem}_clean_{ts}.mp4")
+                    res = vs.auto_cut_silence(
+                        target,
+                        out,
+                        noise_db=float(data.get("noise_db") or -32.0),
+                        min_silence_s=float(data.get("min_silence") or 0.45),
+                    )
+                    res["output_rel"] = web_path(ws, Path(res["output"]))
+                elif kind == "montage":
+                    plan_path = target / "edit_plan.json" if target.is_dir() else target
+                    out = plan_path.parent / "renders" / f"montage_{ts}.mp4"
+                    res = vs.montage_assemble(plan_path, out, progress_cb=progress)
+                    res["output_rel"] = web_path(ws, Path(res["output"]))
+                elif kind == "filmstrip":
+                    out = target.with_name(f"{target.stem}_filmstrip_{ts}.png")
+                    res = vs.extract_filmstrip(target, out)
+                    res["output_rel"] = web_path(ws, Path(res["output"]))
+                else:  # verify
+                    sheet = target.with_name(f"{target.stem}_qa_{ts}.png")
+                    res = vs.verify_video(target, contact_sheet_out=sheet)
+                    res["contact_sheet_rel"] = web_path(ws, sheet) if sheet.is_file() else None
+                job.result = res
+                job.progress = 1.0
+                job.status = "completed"
+                job.message = "Completed"
+            except Exception as e:
+                job.status = "error"
+                job.error = f"{type(e).__name__}: {e}"
+                job.message = job.error
+            finally:
+                job.finished_at = time.time()
+
+        threading.Thread(target=work, daemon=True, name=f"video-{job_id}").start()
+        return {"job_id": job_id, "job": job.to_dict()}
+
+    def video_media_file(self, rel: str) -> tuple[Path, str]:
+        p = self.workspace().resolve(rel)
+        if not p.is_file():
+            raise FileNotFoundError(rel)
+        ctype = VIDEO_MEDIA_TYPES.get(p.suffix.lower())
+        if not ctype:
+            raise PermissionError("unsupported media type")
+        return p, ctype
+
 
 def make_handler(app: Dashboard):
     class Handler(BaseHTTPRequestHandler):
@@ -430,8 +623,49 @@ def make_handler(app: Dashboard):
                 finally:
                     store.close()
                 self._json({"memories": rows})
+            elif path == "/api/video/status":
+                self._json(app.video_status())
+            elif path == "/api/video/project":
+                rel = (parse_qs(url.query).get("path") or [""])[0]
+                try:
+                    self._json(app.video_get_project(rel))
+                except PermissionError:
+                    self._json({"error": "outside the workspace"}, 403)
+                except FileNotFoundError:
+                    self._json({"error": "project not found"}, 404)
+            elif path.startswith("/api/video/jobs/"):
+                job_id = path.rsplit("/", 1)[1]
+                job = app.video_jobs.get(job_id)
+                if job is None:
+                    self._json({"error": "job not found"}, 404)
+                else:
+                    self._json(job.to_dict())
+            elif path == "/api/video/media":
+                self._serve_media((parse_qs(url.query).get("path") or [""])[0])
             else:
                 self._json({"error": "not found"}, 404)
+
+        def _serve_media(self, rel: str):
+            try:
+                p, ctype = app.video_media_file(rel)
+            except PermissionError:
+                return self._json({"error": "forbidden media path"}, 403)
+            except (FileNotFoundError, IsADirectoryError, NotADirectoryError):
+                return self._json({"error": "media not found"}, 404)
+            size = p.stat().st_size
+            self.send_response(200)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(size))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Content-Security-Policy", "default-src 'none'; sandbox")
+            self.end_headers()
+            try:
+                with open(p, "rb") as f:
+                    while chunk := f.read(CHUNK):
+                        self.wfile.write(chunk)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
 
         def _download(self, rel: str):
             try:
@@ -523,6 +757,12 @@ def make_handler(app: Dashboard):
                     if not task:
                         return self._json({"error": "task is empty"}, 400)
                     return self._json({"run_id": app.start_run(task[:20000], bool(data.get("plan")))})
+                if path == "/api/video/projects":
+                    return self._json(app.video_create_project(data))
+                if path == "/api/video/project/settings":
+                    return self._json(app.video_save_settings(data))
+                if path == "/api/video/render":
+                    return self._json(app.video_start_job(data))
                 parts = path.strip("/").split("/")
                 # /api/runs/<id>/cancel  |  /api/runs/<id>/approvals/<req>
                 if len(parts) >= 4 and parts[:2] == ["api", "runs"] and valid_run_id(parts[2]):
@@ -538,7 +778,11 @@ def make_handler(app: Dashboard):
                         ok = live.approver.answer(parts[4], bool(data.get("approve")))
                         return self._json({"ok": ok}, 200 if ok else 404)
                 return self._json({"error": "not found"}, 404)
-            except ValueError as e:
+            except PermissionError:
+                return self._json({"error": "outside the workspace"}, 403)
+            except FileNotFoundError as e:
+                return self._json({"error": f"not found: {e}"}, 404)
+            except (ValueError, json.JSONDecodeError) as e:
                 return self._json({"error": str(e)}, 400)
 
     return Handler
