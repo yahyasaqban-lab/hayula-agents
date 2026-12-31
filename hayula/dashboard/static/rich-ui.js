@@ -8,21 +8,21 @@
   const SVG_NS = 'http://www.w3.org/2000/svg';
   const BLOCK_RE = /```(?:openui-lang|hayula-ui)\s*\n([\s\S]*?)```/g;
   const PALETTE = {
-    brand: '#f59e0b',
-    blue: '#3b82f6',
-    green: '#22c55e',
-    purple: '#a855f7',
-    teal: '#14b8a6',
-    red: '#ef4444',
-    pink: '#ec4899',
-    yellow: '#eab308',
-    cyan: '#06b6d4',
-    bluedeep: '#1d4ed8',
-    gray: '#94a3b8',
+    brand: '#F97316',
+    orange: '#F97316',
+    red: '#EF4444',
+    amber: '#FACC15',
+    midAmber: '#F59E0B',
+    cream: '#FAF8F4',
+    charcoal: '#111827',
+    warmStone: '#D6D3CD',
+    warmGray: '#9CA3AF',
+    yellow: '#FACC15',
+    gray: '#9CA3AF',
   };
   const SERIES_COLORS = [
-    PALETTE.brand, PALETTE.blue, PALETTE.green, PALETTE.purple,
-    PALETTE.teal, PALETTE.pink, PALETTE.cyan, PALETTE.yellow,
+    '#F97316', '#FACC15', '#EF4444', '#F59E0B',
+    '#FAF8F4', '#D6D3CD', '#FB923C', '#FCA5A5',
   ];
 
   /* ── Tokenizer ─────────────────────────────────────────── */

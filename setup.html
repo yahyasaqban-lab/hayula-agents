@@ -3,88 +3,128 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>🐉 Hayula Agents — الإعداد (Windows / Mac / Linux)</title>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<title>Hayula Agents — الإعداد | Hayula AI Lab</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;700&family=Roboto+Mono:wght@400&family=Roboto:wght@400;700&display=swap" rel="stylesheet">
 <style>
+:root{
+  --hayula-charcoal:#111827;
+  --hayula-cream:#FAF8F4;
+  --hayula-red:#EF4444;
+  --hayula-orange:#F97316;
+  --hayula-amber:#FACC15;
+  --hayula-mid-amber:#F59E0B;
+  --surface-deep:#0B101B;
+  --surface-card:#161F30;
+  --surface-elev:#1E293B;
+  --border:rgba(250,248,244,0.14);
+  --border-strong:rgba(250,248,244,0.26);
+  --text-muted:rgba(250,248,244,0.68);
+}
 *{margin:0;padding:0;box-sizing:border-box}
-body{font-family:'Cairo',sans-serif;background:#0a0a0f;color:#e4e4ed;min-height:100vh;padding:20px}
+body{font-family:'Noto Kufi Arabic','Roboto',sans-serif;letter-spacing:0;background:var(--hayula-charcoal);color:var(--hayula-cream);min-height:100vh;padding:0 20px 28px}
+.hayula-bar{display:grid;grid-template-columns:repeat(4,1fr);height:5px;margin:0 -20px 20px}
+.hayula-bar span:nth-child(1){background:var(--hayula-red)}
+.hayula-bar span:nth-child(2){background:var(--hayula-orange)}
+.hayula-bar span:nth-child(3){background:var(--hayula-mid-amber)}
+.hayula-bar span:nth-child(4){background:var(--hayula-amber)}
 .container{max-width:640px;width:100%;margin:0 auto}
-.card{background:#11111a;border:1px solid #1a1a2e;border-radius:20px;padding:32px;margin-bottom:16px;transition:all 0.3s}
-h1{font-size:1.8rem;font-weight:800;background:linear-gradient(135deg,#64FFDA,#00B4D8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;text-align:center;margin-bottom:4px}
-.sub{color:#666;text-align:center;margin-bottom:16px;font-size:0.9rem}
+.card{background:var(--surface-card);border:1px solid var(--border);border-radius:16px;padding:32px;margin-bottom:16px;transition:border-color 0.2s}
+.hero-lockup{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:10px}
+h1{font-family:'Roboto',sans-serif;font-size:1.8rem;font-weight:700;letter-spacing:-0.015em;color:var(--hayula-cream);text-align:center;margin-bottom:4px}
+.sub{color:var(--text-muted);text-align:center;margin-bottom:8px;font-size:0.9rem}
 .step{display:none}
 .step.active{display:block}
-h2{font-size:1.2rem;font-weight:700;margin-bottom:8px;color:#64FFDA}
-h2 .num{background:#64FFDA22;color:#64FFDA;border-radius:50%;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;font-size:0.8rem;margin-left:8px}
-p{color:#888;font-size:0.9rem;margin-bottom:16px;line-height:1.6}
+h2{font-size:1.15rem;font-weight:700;margin-bottom:8px;color:var(--hayula-cream)}
+h2 .num{background:rgba(249,115,22,0.18);color:var(--hayula-orange);border-radius:50%;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;font-size:0.8rem;margin-left:8px}
+p{color:var(--text-muted);font-size:0.9rem;margin-bottom:16px;line-height:1.6}
 .input-group{margin-bottom:16px}
-label{display:block;font-size:0.85rem;font-weight:600;color:#aaa;margin-bottom:6px}
-input,select{width:100%;padding:12px 16px;background:#0d0d14;border:1px solid #2a2a3e;border-radius:10px;color:#e4e4ed;font-family:'Cairo',sans-serif;font-size:0.95rem;outline:none;transition:border 0.2s}
-input:focus,select:focus{border-color:#64FFDA}
+label{display:block;font-size:0.85rem;font-weight:700;color:var(--hayula-cream);margin-bottom:6px}
+input,select{width:100%;padding:12px 16px;background:var(--surface-deep);border:1px solid var(--border);border-radius:10px;color:var(--hayula-cream);font-family:inherit;font-size:0.95rem;outline:none;transition:border-color 0.2s}
+input:focus,select:focus{border-color:var(--hayula-amber);box-shadow:0 0 0 2px rgba(250,204,21,0.18)}
 .specialties{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
-.spec-card{border:2px solid #1a1a2e;border-radius:12px;padding:16px;cursor:pointer;text-align:center;transition:all 0.2s;background:#0d0d14}
-.spec-card:hover{border-color:#2a2a3e;transform:translateY(-1px)}
-.spec-card.selected{border-color:#64FFDA;background:#64FFDA0a}
+.spec-card{border:2px solid var(--border);border-radius:12px;padding:16px;cursor:pointer;text-align:center;transition:all 0.2s;background:var(--surface-deep)}
+.spec-card:hover{border-color:var(--border-strong);transform:translateY(-1px)}
+.spec-card.selected{border-color:var(--hayula-orange);background:rgba(249,115,22,0.10)}
 .spec-card .emoji{font-size:2rem;margin-bottom:6px}
-.spec-card .name{font-size:0.85rem;font-weight:700}
-.spec-card .desc{font-size:0.7rem;color:#666;margin-top:4px}
+.spec-card .name{font-size:0.85rem;font-weight:700;color:var(--hayula-cream)}
+.spec-card .desc{font-size:0.72rem;color:var(--text-muted);margin-top:4px}
 .providers{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
-.prov-card{display:flex;align-items:center;gap:12px;border:2px solid #1a1a2e;border-radius:12px;padding:12px 16px;cursor:pointer;transition:all 0.2s;background:#0d0d14}
-.prov-card:hover{border-color:#2a2a3e}
-.prov-card.selected{border-color:#64FFDA;background:#64FFDA0a}
+.prov-card{display:flex;align-items:center;gap:12px;border:2px solid var(--border);border-radius:12px;padding:12px 16px;cursor:pointer;transition:all 0.2s;background:var(--surface-deep)}
+.prov-card:hover{border-color:var(--border-strong)}
+.prov-card.selected{border-color:var(--hayula-orange);background:rgba(249,115,22,0.10)}
 .prov-card .emoji{font-size:1.5rem}
-.prov-card .name{font-weight:600;font-size:0.9rem}
-.prov-card .price{font-size:0.75rem;color:#888;margin-right:auto}
-.btn{width:100%;padding:14px;background:linear-gradient(135deg,#64FFDA,#00B4D8);border:none;border-radius:12px;color:#0a0a0f;font-family:'Cairo',sans-serif;font-size:1rem;font-weight:700;cursor:pointer;transition:opacity 0.2s;margin-top:8px}
-.btn:hover{opacity:0.9}
+.prov-card .name{font-weight:700;font-size:0.9rem;color:var(--hayula-cream)}
+.prov-card .price{font-size:0.75rem;color:var(--text-muted);margin-right:auto}
+.btn{width:100%;padding:14px;background:var(--hayula-orange);border:none;border-radius:10px;color:var(--hayula-charcoal);font-family:inherit;font-size:1rem;font-weight:700;cursor:pointer;transition:background 0.15s;margin-top:8px}
+.btn:hover{background:var(--hayula-amber)}
 .btn:disabled{opacity:0.4;cursor:not-allowed}
-.btn-secondary{background:#1a1a2e;color:#e4e4ed;border:1px solid #2a2a3e}
+.btn-secondary{background:var(--surface-elev);color:var(--hayula-cream);border:1px solid var(--border)}
+.btn-secondary:hover{background:var(--surface-deep);border-color:var(--hayula-amber)}
 .hidden{display:none}
 .api-input{display:none;margin-top:16px}
 .api-input.show{display:block}
 #result{text-align:center}
 #result .emoji{font-size:3rem;margin-bottom:12px}
-#result pre{background:#0d0d14;border:1px solid #2a2a3e;border-radius:10px;padding:16px;text-align:left;direction:ltr;font-size:0.8rem;color:#64FFDA;margin:12px 0;overflow-x:auto}
+#result pre{background:var(--surface-deep);border:1px solid var(--border);border-radius:10px;padding:16px;text-align:left;direction:ltr;font-family:'Roboto Mono',monospace;font-size:0.8rem;color:var(--hayula-amber);margin:12px 0;overflow-x:auto}
 .nav-btns{display:flex;gap:8px;margin-top:16px}
 .nav-btns .btn{flex:1}
 .progress{display:flex;gap:6px;margin-bottom:24px;justify-content:center}
-.progress .dot{width:10px;height:10px;border-radius:50%;background:#1a1a2e;transition:all 0.3s}
-.progress .dot.active{background:#64FFDA;box-shadow:0 0 8px #64FFDA66}
-.progress .dot.done{background:#64FFDA44}
+.progress .dot{width:10px;height:10px;border-radius:2px;background:var(--surface-elev);transition:all 0.2s}
+.progress .dot.active{background:var(--hayula-orange)}
+.progress .dot.done{background:var(--hayula-amber)}
 .toggle-group{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0}
-.toggle-group label{display:flex;align-items:center;gap:8px;background:#0d0d14;border:1px solid #2a2a3e;border-radius:8px;padding:8px 14px;cursor:pointer;font-size:0.85rem}
-.toggle-group input[type="checkbox"]{width:16px;height:16px;accent-color:#64FFDA}
+.toggle-group label{display:flex;align-items:center;gap:8px;background:var(--surface-deep);border:1px solid var(--border);border-radius:8px;padding:8px 14px;cursor:pointer;font-size:0.85rem}
+.toggle-group input[type="checkbox"]{width:16px;height:16px;accent-color:var(--hayula-orange)}
 
 /* Platform Tabs */
 .platform-tabs{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap}
-.platform-tab{flex:1;min-width:100px;padding:12px;border:2px solid #1a1a2e;border-radius:12px;cursor:pointer;text-align:center;transition:all 0.2s;background:#0d0d14;font-family:'Cairo',sans-serif;font-size:0.95rem;font-weight:700;color:#888}
-.platform-tab:hover{border-color:#2a2a3e}
-.platform-tab.active{border-color:#64FFDA;background:#64FFDA0a;color:#64FFDA}
+.platform-tab{flex:1;min-width:100px;padding:12px;border:2px solid var(--border);border-radius:12px;cursor:pointer;text-align:center;transition:all 0.2s;background:var(--surface-deep);font-family:inherit;font-size:0.95rem;font-weight:700;color:var(--text-muted)}
+.platform-tab:hover{border-color:var(--border-strong)}
+.platform-tab.active{border-color:var(--hayula-orange);background:rgba(249,115,22,0.10);color:var(--hayula-amber)}
 .platform-tab .p-emoji{font-size:1.5rem;display:block;margin-bottom:4px}
-.platform-guide{display:none;margin-bottom:20px;padding:16px;background:#0d0d14;border:1px solid #2a2a3e;border-radius:12px}
+.platform-guide{display:none;margin-bottom:20px;padding:16px;background:var(--surface-deep);border:1px solid var(--border);border-radius:12px}
 .platform-guide.active{display:block}
-.platform-guide h3{color:#64FFDA;font-size:1rem;margin-bottom:10px}
-.platform-guide p, .platform-guide li{color:#b0b0c0;font-size:0.85rem;line-height:1.7}
+.platform-guide h3{color:var(--hayula-orange);font-size:1rem;margin-bottom:10px}
+.platform-guide p, .platform-guide li{color:var(--text-muted);font-size:0.85rem;line-height:1.7}
 .platform-guide ul{padding-right:20px;margin-bottom:10px}
 .platform-guide li{margin-bottom:4px}
-.platform-guide code{background:#1a1a2e;color:#64FFDA;padding:2px 6px;border-radius:4px;font-size:0.8rem}
-.platform-guide .install-box{background:#0a0a0f;border:1px solid #2a2a3e;border-radius:8px;padding:12px;margin:10px 0;text-align:left;direction:ltr;font-family:monospace;font-size:0.8rem;color:#64FFDA;overflow-x:auto}
-.file-tree{background:#0a0a0f;border:1px solid #1a1a2e;border-radius:8px;padding:12px;margin:8px 0;font-size:0.8rem;direction:ltr;text-align:left;color:#b0b0c0;line-height:1.6}
-.file-tree .dir{color:#64FFDA}
-.file-tree .file{color:#e4e4ed}
-.badge-win{background:#0078D722;color:#0078D7;padding:2px 8px;border-radius:4px;font-size:0.7rem;font-weight:700}
-.badge-mac{background:#A2AAAD22;color:#A2AAAD;padding:2px 8px;border-radius:4px;font-size:0.7rem;font-weight:700}
-.badge-lin{background:#FFA50022;color:#FFA500;padding:2px 8px;border-radius:4px;font-size:0.7rem;font-weight:700}
+.platform-guide code{background:var(--surface-elev);color:var(--hayula-amber);padding:2px 6px;border-radius:4px;font-family:'Roboto Mono',monospace;font-size:0.8rem}
+.platform-guide .install-box{background:var(--hayula-charcoal);border:1px solid var(--border);border-radius:8px;padding:12px;margin:10px 0;text-align:left;direction:ltr;font-family:'Roboto Mono',monospace;font-size:0.8rem;color:var(--hayula-amber);overflow-x:auto}
+.file-tree{background:var(--hayula-charcoal);border:1px solid var(--border);border-radius:8px;padding:12px;margin:8px 0;font-family:'Roboto Mono',monospace;font-size:0.8rem;direction:ltr;text-align:left;color:var(--text-muted);line-height:1.6}
+.file-tree .dir{color:var(--hayula-orange)}
+.file-tree .file{color:var(--hayula-cream)}
+.badge-win{background:rgba(239,68,68,0.16);color:var(--hayula-red);padding:2px 8px;border-radius:4px;font-size:0.7rem;font-weight:700}
+.badge-mac{background:rgba(250,248,244,0.14);color:var(--hayula-cream);padding:2px 8px;border-radius:4px;font-size:0.7rem;font-weight:700}
+.badge-lin{background:rgba(250,204,21,0.16);color:var(--hayula-amber);padding:2px 8px;border-radius:4px;font-size:0.7rem;font-weight:700}
 @media(max-width:500px){.specialties{grid-template-columns:1fr}.platform-tab{min-width:80px;padding:8px}}
 </style>
 </head>
 <body>
+<div class="hayula-bar" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
 <div class="container">
 
-<div class="card" style="text-align:center;padding:20px">
-  <div style="font-size:2.5rem">🐉</div>
-  <h1>Hayula Agents</h1>
-  <p class="sub">Assistant الذكي — يجهز نفسه لخدمتك</p>
+<div class="card" style="text-align:center;padding:24px">
+  <div class="hero-lockup" dir="ltr">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12" width="48" height="48" shape-rendering="crispEdges" role="img" aria-label="Hayula AI Lab emblem">
+      <rect x="0" y="0" width="2" height="1" fill="#EF4444"/><rect x="10" y="0" width="2" height="1" fill="#F97316"/>
+      <rect x="0" y="1" width="1" height="1" fill="#EF4444"/><rect x="1" y="1" width="1" height="1" fill="#F97316"/><rect x="2" y="1" width="2" height="1" fill="#EF4444"/><rect x="8" y="1" width="2" height="1" fill="#F97316"/><rect x="10" y="1" width="1" height="1" fill="#FACC15"/><rect x="11" y="1" width="1" height="1" fill="#F97316"/>
+      <rect x="0" y="2" width="1" height="1" fill="#EF4444"/><rect x="1" y="2" width="1" height="1" fill="#F97316"/><rect x="2" y="2" width="2" height="1" fill="#EF4444"/><rect x="8" y="2" width="2" height="1" fill="#F97316"/><rect x="10" y="2" width="1" height="1" fill="#FACC15"/><rect x="11" y="2" width="1" height="1" fill="#F97316"/>
+      <rect x="2" y="3" width="1" height="1" fill="#F97316"/><rect x="3" y="3" width="1" height="1" fill="#EF4444"/><rect x="8" y="3" width="1" height="1" fill="#F97316"/><rect x="9" y="3" width="1" height="1" fill="#FACC15"/>
+      <rect x="2" y="4" width="1" height="1" fill="#EF4444"/><rect x="3" y="4" width="1" height="1" fill="#F97316"/><rect x="8" y="4" width="1" height="1" fill="#FACC15"/><rect x="9" y="4" width="1" height="1" fill="#F97316"/>
+      <rect x="2" y="5" width="2" height="1" fill="#EF4444"/><rect x="4" y="5" width="3" height="1" fill="#F97316"/><rect x="7" y="5" width="2" height="1" fill="#FACC15"/><rect x="9" y="5" width="1" height="1" fill="#F97316"/>
+      <rect x="2" y="6" width="3" height="1" fill="#EF4444"/><rect x="5" y="6" width="3" height="1" fill="#F97316"/><rect x="8" y="6" width="2" height="1" fill="#FACC15"/>
+      <rect x="2" y="7" width="1" height="1" fill="#EF4444"/><rect x="3" y="7" width="1" height="1" fill="#F97316"/><rect x="8" y="7" width="1" height="1" fill="#F97316"/><rect x="9" y="7" width="1" height="1" fill="#FACC15"/>
+      <rect x="2" y="8" width="1" height="1" fill="#F97316"/><rect x="3" y="8" width="1" height="1" fill="#EF4444"/><rect x="8" y="8" width="1" height="1" fill="#F97316"/><rect x="9" y="8" width="1" height="1" fill="#FACC15"/>
+      <rect x="0" y="9" width="1" height="1" fill="#EF4444"/><rect x="1" y="9" width="1" height="1" fill="#F97316"/><rect x="2" y="9" width="2" height="1" fill="#EF4444"/><rect x="8" y="9" width="2" height="1" fill="#F97316"/><rect x="10" y="9" width="1" height="1" fill="#FACC15"/><rect x="11" y="9" width="1" height="1" fill="#F97316"/>
+      <rect x="0" y="10" width="1" height="1" fill="#EF4444"/><rect x="1" y="10" width="1" height="1" fill="#F97316"/><rect x="2" y="10" width="2" height="1" fill="#EF4444"/><rect x="8" y="10" width="2" height="1" fill="#F97316"/><rect x="10" y="10" width="1" height="1" fill="#FACC15"/><rect x="11" y="10" width="1" height="1" fill="#F97316"/>
+      <rect x="0" y="11" width="2" height="1" fill="#EF4444"/><rect x="10" y="11" width="2" height="1" fill="#F97316"/>
+    </svg>
+    <div style="text-align:left">
+      <h1 style="text-align:left;margin-bottom:2px">HAYULA</h1>
+      <div style="font-family:'Roboto',sans-serif;font-size:0.78rem;letter-spacing:0.08em;color:var(--text-muted)">AI LAB · AGENTS</div>
+    </div>
+  </div>
+  <p class="sub">المادة تأخذ شكلها — ذكاء اصطناعي محلي وسيادي</p>
 </div>
 
 <!-- منصات -->
@@ -217,13 +257,13 @@ input:focus,select:focus{border-color:#64FFDA}
   <div class="step" data-step="4" id="result">
     <h2><span class="num">4</span> جاهز!</h2>
     <div class="emoji">🎉</div>
-    <p>تم تجهيز <strong id="resultName"></strong> 🐉</p>
-    <p style="font-size:0.85rem;color:#666">
+    <p>تم تجهيز <strong id="resultName"></strong></p>
+    <p style="font-size:0.85rem;color:var(--text-muted)">
       التخصص: <span id="resultSpecialty"></span><br>
       المزود: <span id="resultProvider"></span>
     </p>
     <pre id="resultCode"># config.yaml تم توليده</pre>
-    <p style="font-size:0.85rem;color:#888">احفظ الملف في <code>~/hayula-agents/config.yaml</code> ثم شغّل:</p>
+    <p style="font-size:0.85rem;color:var(--text-muted)">احفظ الملف في <code>~/hayula-agents/config.yaml</code> ثم شغّل:</p>
     <pre id="runCmd">hayula "مرحباً!"</pre>
     <div class="nav-btns">
       <button class="btn btn-secondary" onclick="prevStep()">→ رجوع</button>
@@ -232,8 +272,8 @@ input:focus,select:focus{border-color:#64FFDA}
   </div>
 </div>
 
-<p style="text-align:center;color:#444;font-size:0.8rem;margin-top:12px">
-  🐉 Hayula Agents — <a href="https://github.com/yahyasaqban-lab/hayula-agents" style="color:#64FFDA;text-decoration:none">GitHub</a>
+<p style="text-align:center;color:var(--text-muted);font-size:0.8rem;margin-top:12px">
+  Hayula AI Lab · Hayula Agents — <a href="https://github.com/yahyasaqban-lab/hayula-agents" style="color:var(--hayula-amber);text-decoration:none">GitHub</a>
 </p>
 </div>
 
@@ -394,7 +434,7 @@ ui:
 function showResult() {
   const spec = SPECIALTIES.find(s => s.id === state.specialty) || SPECIALTIES[0];
   const prov = PROVIDER_MODELS[state.provider] || PROVIDER_MODELS.ollama;
-  document.getElementById("resultName").textContent = `${state.name}'s Agent 🐉`;
+  document.getElementById("resultName").textContent = `${state.name}'s Hayula Agent`;
   document.getElementById("resultSpecialty").textContent = `${spec.emoji} ${spec.name}`;
   document.getElementById("resultProvider").textContent = `${state.provider}/${state.model || prov.model}`;
   document.getElementById("resultCode").textContent = buildConfig();

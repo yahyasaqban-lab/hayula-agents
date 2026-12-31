@@ -42,7 +42,10 @@ STATIC_FILES = {"/": ("index.html", "text/html; charset=utf-8"),
                 "/index.html": ("index.html", "text/html; charset=utf-8"),
                 "/app.js": ("app.js", "text/javascript; charset=utf-8"),
                 "/rich-ui.js": ("rich-ui.js", "text/javascript; charset=utf-8"),
-                "/style.css": ("style.css", "text/css; charset=utf-8")}
+                "/style.css": ("style.css", "text/css; charset=utf-8"),
+                "/emblem-dark.svg": ("emblem-dark.svg", "image/svg+xml"),
+                "/tabooq-badger-dark.svg": ("tabooq-badger-dark.svg", "image/svg+xml"),
+                "/tabooq-walk-sheet-dark.png": ("tabooq-walk-sheet-dark.png", "image/png")}
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; "
        "font-src https://fonts.gstatic.com; connect-src 'self'; img-src 'self' data: blob:; "
        "media-src 'self' blob:; frame-src 'self' blob:; "

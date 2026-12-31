@@ -1,19 +1,27 @@
+<p align="center">
+  <img src="docs/brand/x-header.png" alt="Hayula AI Lab — Matter takes form." width="100%">
+</p>
+
 [![CI](https://github.com/yahyasaqban-lab/hayula-agents/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/yahyasaqban-lab/hayula-agents/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/yahyasaqban-lab/hayula-agents)](https://github.com/yahyasaqban-lab/hayula-agents/releases/latest)
-![Python](https://img.shields.io/badge/python-3.10%2B-blue)
-![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![HayulaLab](https://img.shields.io/badge/HayulaLab-Arabic_AI-orange)](https://github.com/HayulaLab)
+[![Release](https://img.shields.io/github/v/release/yahyasaqban-lab/hayula-agents?color=F97316)](https://github.com/yahyasaqban-lab/hayula-agents/releases/latest)
+![Python](https://img.shields.io/badge/python-3.10%2B-111827)
+![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-111827)
+[![License: MIT](https://img.shields.io/badge/license-MIT-FACC15)](LICENSE)
+[![Hayula AI Lab](https://img.shields.io/badge/Hayula_AI_Lab-Arabic_First-F97316)](https://github.com/yahyasaqban-lab/hayula-stack)
 
-# 🐉 Hayula Agents
+# Hayula Agents
 
-**An autonomous, Arabic-first AI agent.** Give it a task in Arabic or English: it searches the web, reads pages, writes files, runs code and shell commands, splits big jobs across parallel sub-agents, and remembers what matters between runs. Part of the [HayulaLab](https://github.com/HayulaLab) ecosystem.
+**Matter takes form.** · **المادة تأخذ شكلها** — *Sovereign, local-first AI*
 
-**وكيل ذكاء اصطناعي مستقل يدعم العربية أولاً.** أعطه مهمة بالعربي أو الإنجليزي: يبحث في الويب، يقرأ الصفحات، يكتب الملفات، يشغّل الكود والأوامر، يقسّم المهام الكبيرة على وكلاء فرعيين يعملون بالتوازي، ويتذكر المهم بين المرات.
+**An autonomous, Arabic-first AI agent by Hayula AI Lab.** Give Hayula a task in Arabic or English: it searches the web, reads pages, writes files, runs code and shell commands, splits big jobs across parallel sub-agents, and remembers what matters between runs.
+
+**وكيل ذكاء اصطناعي محلي وسيادي يدعم العربية أولاً من مختبر هيولى للذكاء الاصطناعي.** أعطه مهمة بالعربي أو الإنجليزي: يبحث في الويب، يقرأ الصفحات، يكتب الملفات، يشغّل الكود والأوامر، يقسّم المهام الكبيرة على وكلاء فرعيين يعملون بالتوازي، ويتذكر المهم بين المرات.
+
+<p align="center">
+  <img src="docs/brand/four-part-bar.svg" alt="" width="100%" height="6">
+</p>
 
 <p align="center"><img src="docs/dashboard.png" alt="Hayula Agents dashboard (Arabic)" width="800"></p>
-
----
 
 ## ⚡ One-Command Install
 
