@@ -18,7 +18,7 @@
 *{margin:0;padding:0;box-sizing:border-box}
 body{font-family:var(--font-sans);background:var(--hayula-charcoal);color:var(--hayula-cream);padding:0 20px 24px;line-height:1.5}
 [dir=rtl] body,[dir=rtl]{font-family:var(--font-ar);letter-spacing:0}
-.hayula-bar{display:grid;grid-template-columns:repeat(4,1fr);height:4px;margin:0 -20px 18px}
+.hayula-bar{display:grid;grid-template-columns:repeat(4,1fr);direction:ltr;height:4px;margin:0 -20px 18px}
 .hayula-bar span:nth-child(1){background:var(--hayula-red)}
 .hayula-bar span:nth-child(2){background:var(--hayula-orange)}
 .hayula-bar span:nth-child(3){background:var(--hayula-mid-amber)}
