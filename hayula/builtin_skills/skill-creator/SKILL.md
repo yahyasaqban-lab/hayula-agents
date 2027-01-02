@@ -26,7 +26,7 @@ The description is the only part the agent sees before loading the skill, so it 
 ## 3. Write the instructions
 
 - Write steps the agent can follow, in order, as direct instructions ("Read…", "Check…", "Write…").
-- Name the tools to use (`web_search`, `browse`, `read_file`, `edit_file`, `run_python`, `run_command`, `spawn_agents`, `write_file`).
+- Name the tools to use (`web_search`, `browse`, `read_file`, `edit_file`, `run_python`, `run_command`, `spawn_agents`, `write_file`, `create_document`).
 - Give the exact output format: headings, file names, language.
 - Explain *why* for anything non-obvious, so the agent can handle cases you didn't list.
 - Put long reference material (style guides, field lists) in a separate file such as `reference.md` and say when to read it, so the main file stays short.
