@@ -22,7 +22,7 @@ model:
     # base_url: http://127.0.0.1:11435/v1   # the fallback's own server address, if not the default
 
 tools:
-  enabled: [search, browser, terminal, filesystem, code, agents, memory]
+  enabled: [search, browser, terminal, filesystem, code, agents, memory]   # used exactly as written: leave a group out to turn it off
   browser:
     engine: auto             # auto | requests | playwright (pip install "hayula-agents[browser]")
   search:

@@ -89,3 +89,18 @@ def test_wizard_sets_omlx_address_and_keeps_other_model_settings(isolated_home, 
     assert model["base_url"] == "http://127.0.0.1:18000/v1"
     assert model["max_tokens"] == 8000 and model["timeout"] == 900
     assert model["fallback"] == {"provider": "ollama", "model": "qwen4:35b-a3b"}
+
+
+def test_explicit_tool_list_is_respected(tmp_path):
+    # A 3.x `tools.enabled` list means exactly what it says: no memory, no sub-agents.
+    path = tmp_path / "guest.yaml"
+    path.write_text(yaml.safe_dump({"tools": {"enabled": ["search", "filesystem", "code"]}}))
+    cfg, _ = load_config(str(path))
+    assert cfg["tools"]["enabled"] == ["search", "filesystem", "code"]
+    assert normalise({"tools": {"enabled": []}})["tools"]["enabled"] == []
+
+
+def test_pre_v3_tool_settings_keep_memory_and_agents():
+    v1 = normalise({"tools": {"enabled": ["browser", "terminal", "filesystem", "search", "code", "docker"]}})
+    assert v1["tools"]["enabled"][-2:] == ["agents", "memory"]
+    assert normalise({"tools": ["terminal"]})["tools"]["enabled"] == ["terminal", "agents", "memory"]
